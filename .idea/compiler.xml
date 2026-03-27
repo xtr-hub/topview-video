@@ -6,11 +6,12 @@
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
-        <processorPath useClasspath="false">
+        <processorPath>
           <entry name="$PROJECT_DIR$/my-lombok/target/classes" />
         </processorPath>
         <module name="video-server" />
         <module name="video-pojo" />
+        <module name="conn-database" />
       </profile>
       <profile name="Annotation profile for video-management" enabled="true">
         <sourceOutputDir name="target/generated-sources/annotations" />

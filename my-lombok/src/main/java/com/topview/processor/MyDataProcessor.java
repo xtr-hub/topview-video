@@ -51,6 +51,7 @@ public class MyDataProcessor extends AbstractProcessor {
             if (!element.getKind().equals(ElementKind.CLASS)) continue;
             //插入方法
             try {
+                injectConstructors((TypeElement) element);
                 injectGettersAndSetters((TypeElement) element);
             } catch (ProcessorException e) {
                 throw new ProcessorException("处理过程出错");
@@ -60,7 +61,116 @@ public class MyDataProcessor extends AbstractProcessor {
         return true;
     }
 
-    //处理的方法,直接修改AST树，这样虽然很不安全，但是lombok就是这么做的
+    //注入构造方法：无参构造和全参构造
+    private void injectConstructors(TypeElement element) throws ProcessorException {
+        JCTree.JCClassDecl classDecl = (JCTree.JCClassDecl) elementUtils.getTree(element);
+            
+        // 收集所有非静态、非 final 的字段
+        List<JCTree.JCVariableDecl> params = List.nil();
+        for (Element enclosedElement : element.getEnclosedElements()) {
+            if (!enclosedElement.getKind().equals(ElementKind.FIELD)) {
+                continue;
+            }
+            VariableElement field = (VariableElement) enclosedElement;
+            Set<Modifier> modifiers = field.getModifiers();
+            if (modifiers.contains(Modifier.STATIC) || modifiers.contains(Modifier.FINAL)) {
+                continue;
+            }
+            // 为全参构造准备参数
+            JCTree.JCVariableDecl param = treeMaker.VarDef(
+                    treeMaker.Modifiers(Flags.PARAMETER),
+                    names.fromString(field.getSimpleName().toString()),
+                    typeMirrorToJCExpression(field.asType()),
+                    null
+            );
+            params = params.append(param);
+        }
+            
+        // 1. 注入无参构造方法（如果没有的话）
+        injectNoArgsConstructor(classDecl);
+            
+        // 2. 注入全参构造方法
+        injectAllArgsConstructor(classDecl, params);
+    }
+        
+    // 注入无参构造方法
+    private void injectNoArgsConstructor(JCTree.JCClassDecl classDecl) {
+        // 检查是否已经存在无参构造方法
+        boolean hasNoArgsConstructor = false;
+        for (JCTree member : classDecl.defs) {
+            if (member instanceof JCTree.JCMethodDecl) {
+                JCTree.JCMethodDecl method = (JCTree.JCMethodDecl) member;
+                if (method.name.toString().equals("<init>") && method.params.isEmpty()) {
+                    hasNoArgsConstructor = true;
+                    break;
+                }
+            }
+        }
+            
+        // 如果已经有无参构造，就不再添加
+        if (hasNoArgsConstructor) {
+            return;
+        }
+            
+        // 创建空的构造方法体
+        JCTree.JCBlock body = treeMaker.Block(0, List.nil());
+            
+        // 创建构造方法
+        JCTree.JCMethodDecl constructor = treeMaker.MethodDef(
+                treeMaker.Modifiers(Flags.PUBLIC),//权限修饰符
+                names.fromString("<init>"),//构造方法名固定为<init>
+                null, // 构造方法没有返回类型
+                List.nil(),//泛型参数
+                List.nil(),//参数数组
+                List.nil(),//异常
+                body,//方法体
+                null
+        );
+            
+        // 添加到类中
+        classDecl.defs = classDecl.defs.prepend(constructor);
+    }
+        
+    // 注入全参构造方法
+    private void injectAllArgsConstructor(JCTree.JCClassDecl classDecl, List<JCTree.JCVariableDecl> params) {
+        // 构建方法体：this.field = field;
+        List<JCTree.JCStatement> statements = List.nil();
+            
+        for (JCTree.JCVariableDecl param : params) {
+            // 左边：this.field
+            JCTree.JCExpression leftExpr = treeMaker.Select(
+                    treeMaker.Ident(names.fromString("this")),
+                    param.name
+            );
+            // 右边：field (参数)
+            JCTree.JCExpression rightExpr = treeMaker.Ident(param.name);
+            // 赋值语句：this.field = field;
+            JCTree.JCStatement assignStmt = treeMaker.Exec(
+                    treeMaker.Assign(leftExpr, rightExpr)
+            );
+            statements = statements.append(assignStmt);
+        }
+            
+        // 创建方法体
+        JCTree.JCBlock body = treeMaker.Block(0, statements);
+            
+        // 创建构造方法
+        JCTree.JCMethodDecl constructor = treeMaker.MethodDef(
+                treeMaker.Modifiers(Flags.PUBLIC),//权限修饰符
+                names.fromString("<init>"),//构造方法名
+                null, // 构造方法没有返回类型
+                List.nil(),//泛型参数
+                params,//参数数组
+                List.nil(),//异常
+                body,//方法体
+                null
+        );
+            
+        // 添加到类中（放在无参构造之后）
+        classDecl.defs = classDecl.defs.prepend(constructor);
+    }
+        
+    //处理的方法，直接修改 AST 树，这样虽然很不安全，但是 lombok 就是这么做的
     private void injectGettersAndSetters(TypeElement element) throws ProcessorException {
         //获取类的AST节点,这个代表类的底层结构
         JCTree.JCClassDecl classDecl = (JCTree.JCClassDecl) elementUtils.getTree(element);
