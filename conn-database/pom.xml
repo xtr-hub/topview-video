@@ -20,20 +20,13 @@
             <version>8.0.33</version>
         </dependency>
         
-        <!-- 连接池（可选） -->
+        <!-- 连接池 -->
         <dependency>
             <groupId>com.zaxxer</groupId>
             <artifactId>HikariCP</artifactId>
             <version>5.0.1</version>
         </dependency>
         
-        <!-- Lombok（可选，简化代码） -->
-        <dependency>
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok</artifactId>
-            <version>1.18.30</version>
-            <scope>provided</scope>
-        </dependency>
     </dependencies>
 
 </project>
