@@ -160,8 +160,107 @@ public class MyDataProcessor extends AbstractProcessor {
     }
 
     private JCTree.JCExpression typeMirrorToJCExpression(TypeMirror type) {
+        javax.lang.model.type.TypeKind kind = type.getKind();
+        
+        // 1. 处理基本类型 (8 种)
+        if (kind.isPrimitive()) {
+            return switch (kind) {
+                case INT -> treeMaker.TypeIdent(TypeTag.INT);
+                case LONG -> treeMaker.TypeIdent(TypeTag.LONG);
+                case SHORT -> treeMaker.TypeIdent(TypeTag.SHORT);
+                case BYTE -> treeMaker.TypeIdent(TypeTag.BYTE);
+                case CHAR -> treeMaker.TypeIdent(TypeTag.CHAR);
+                case FLOAT -> treeMaker.TypeIdent(TypeTag.FLOAT);
+                case DOUBLE -> treeMaker.TypeIdent(TypeTag.DOUBLE);
+                case BOOLEAN -> treeMaker.TypeIdent(TypeTag.BOOLEAN);
+                default -> treeMaker.TypeIdent(TypeTag.NONE);
+            };
+        }
+        
+        // 2. 处理数组类型
+        if (kind == javax.lang.model.type.TypeKind.ARRAY) {
+            javax.lang.model.type.ArrayType arrayType = (javax.lang.model.type.ArrayType) type;
+            JCTree.JCExpression elemType = typeMirrorToJCExpression(arrayType.getComponentType());
+            return treeMaker.TypeArray(elemType);
+        }
+        
+        // 3. 处理引用类型（包括 java.lang.Integer, String, List<T> 等）
+        if (type instanceof javax.lang.model.type.DeclaredType declaredType) {
+            javax.lang.model.element.TypeElement typeElement = 
+                (javax.lang.model.element.TypeElement) declaredType.asElement();
+            String qualifiedName = typeElement.getQualifiedName().toString();
+            
+            // 检查是否有类型参数（泛型）
+            if (!declaredType.getTypeArguments().isEmpty()) {
+                List<JCTree.JCExpression> typeArgs = List.nil();
+                for (TypeMirror typeArg : declaredType.getTypeArguments()) {
+                    typeArgs = typeArgs.append(typeMirrorToJCExpression(typeArg));
+                }
+                JCTree.JCExpression baseType = createQualifiedIdent(qualifiedName);
+                return treeMaker.TypeApply(baseType, typeArgs);
+            } else {
+                return createQualifiedIdent(qualifiedName);
+            }
+        }
+        
+        // 4. 处理类型变量（泛型参数 T, E 等）
+        if (type instanceof javax.lang.model.type.TypeVariable typeVariable) {
+            javax.lang.model.element.TypeParameterElement param = 
+                (javax.lang.model.element.TypeParameterElement) typeVariable.asElement();
+            return treeMaker.Ident(names.fromString(param.getSimpleName().toString()));
+        }
+        
+        // 5. 处理通配符类型（? extends T, ? super T）- 简化处理
+        if (type instanceof javax.lang.model.type.WildcardType wildcardType) {
+            TypeMirror extendsBound = wildcardType.getExtendsBound();
+            if (extendsBound != null) {
+                // ? extends T - 返回上界类型
+                return typeMirrorToJCExpression(extendsBound);
+            }
+            TypeMirror superBound = wildcardType.getSuperBound();
+            if (superBound != null) {
+                // ? super T - 返回下界类型
+                return typeMirrorToJCExpression(superBound);
+            }
+            // ? - 返回 Object
+            return createQualifiedIdent("java.lang.Object");
+        }
+        
+        // 6. 处理 void 类型
+        if (kind == javax.lang.model.type.TypeKind.VOID) {
+            return treeMaker.TypeIdent(TypeTag.VOID);
+        }
+        
+        // 7. 处理 NULL 类型
+        if (kind == javax.lang.model.type.TypeKind.NULL) {
+            return treeMaker.TypeIdent(TypeTag.BOT);
+        }
+        
+        // 8. 处理交集类型（T extends A & B）
+        if (type instanceof javax.lang.model.type.IntersectionType intersectionType) {
+            // 返回第一个边界类型（简化处理）
+            return typeMirrorToJCExpression(intersectionType.getBounds().get(0));
+        }
+        
+        // 9. 处理错误类型（类型解析失败）
+        if (kind == javax.lang.model.type.TypeKind.ERROR) {
+            // 回退到字符串解析
+            return treeMaker.Ident(names.fromString(type.toString()));
+        }
+        
+        // 10. 默认回退：尝试用 toString() 解析
         String typeName = type.toString();
         return treeMaker.Ident(names.fromString(typeName));
+    }
+    
+    // 创建完全限定名的标识符（如 java.lang.Integer）
+    private JCTree.JCExpression createQualifiedIdent(String qualifiedName) {
+        String[] parts = qualifiedName.split("\\.");
+        JCTree.JCExpression expr = treeMaker.Ident(names.fromString(parts[0]));
+        for (int i = 1; i < parts.length; i++) {
+            expr = treeMaker.Select(expr, names.fromString(parts[i]));
+        }
+        return expr;
     }
 
 }
