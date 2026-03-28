@@ -5,6 +5,8 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Properties;
 
@@ -43,8 +45,8 @@ public class DatabaseManager {
 
     }
 
+    // 从连接池获取连接
     public static Connection getConnection() throws SQLException {
-        // 从连接池获取连接
         return dataSource.getConnection();
     }
 
@@ -56,5 +58,20 @@ public class DatabaseManager {
     }
 
     //释放连接
-    
+    public static void releaseConnection(Connection connection) throws SQLException {
+        if(connection != null && !connection.isClosed()){
+            connection.close();
+        }
+    }
+
+    //执行查询
+    public static ResultSet query(String sql, Object... params) throws SQLException {
+        Connection connection = getConnection();
+        PreparedStatement statement = connection.prepareStatement(sql);
+        for(int i = 0; i < params.length; i++){
+            statement.setObject(i + 1, params[i]);
+        }
+        ResultSet resultSet = statement.executeQuery();
+        return resultSet;
+    }
 }

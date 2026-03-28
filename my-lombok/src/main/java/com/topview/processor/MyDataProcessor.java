@@ -89,8 +89,8 @@ public class MyDataProcessor extends AbstractProcessor {
         // 1. 注入无参构造方法（如果没有的话）
         injectNoArgsConstructor(classDecl);
             
-        // 2. 注入全参构造方法
-        injectAllArgsConstructor(classDecl, params);
+        // 2. 注入全参构造方法，目前还在调试中
+        //injectAllArgsConstructor(classDecl, params);
     }
         
     // 注入无参构造方法
