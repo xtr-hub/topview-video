@@ -61,9 +61,28 @@ public class SqlExecutor {
         String sql = mapperMethod.getSql();
         try (PreparedStatement statement = connection.prepareStatement(sql, PreparedStatement.RETURN_GENERATED_KEYS)) {
             setParameters(statement, params);
-            if(mapperMethod.getSqlCommandType() == SqlCommandType.INSERT && mapperMethod.getOptions() != null){
-                // 获取自增主键, 命名必须是id
-                mapperMethod.getParamNameValuePairs(params).get("id") = statement.getGeneratedKeys().getObject(1);
+            if (mapperMethod.getSqlCommandType() == SqlCommandType.INSERT && mapperMethod.getOptions() != null) {
+                try (ResultSet resultSet = statement.getGeneratedKeys()) {
+                    if (resultSet.next()) {
+                        Object key = resultSet.getObject(1);
+                        // 利用反射赋值给id,这里默认id是第一个参数的字段
+                        Field field = params[0].getClass().getDeclaredField("id");
+                        field.setAccessible(true);
+                        field.set(params[0], key);
+                    }
+                } catch (NoSuchFieldException e) {
+                    // TODO Auto-generated catch block
+                    e.printStackTrace();
+                } catch (SecurityException e) {
+                    // TODO Auto-generated catch block
+                    e.printStackTrace();
+                } catch (IllegalArgumentException e) {
+                    // TODO Auto-generated catch block
+                    e.printStackTrace();
+                } catch (IllegalAccessException e) {
+                    // TODO Auto-generated catch block
+                    e.printStackTrace();
+                }
             }
             return statement.executeUpdate();
         }
