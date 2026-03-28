@@ -11,6 +11,7 @@ import java.util.List;
 
 import com.topview.annotation.Results;
 import com.topview.binding.MapperMethod;
+import com.topview.binding.MapperMethod.SqlCommandType;
 
 /**
  * SQL 执行器，负责执行 SQL 语句并将结果映射到 Java 对象
@@ -58,7 +59,7 @@ public class SqlExecutor {
      */
     public int update(Connection connection, MapperMethod mapperMethod, Object[] params) throws SQLException {
         String sql = mapperMethod.getSql();
-        try (PreparedStatement statement = connection.prepareStatement(sql), PreparedStatement.RETURN_GENERATED_KEYS) {
+        try (PreparedStatement statement = connection.prepareStatement(sql, PreparedStatement.RETURN_GENERATED_KEYS)) {
             setParameters(statement, params);
             if(mapperMethod.getSqlCommandType() == SqlCommandType.INSERT && mapperMethod.getOptions() != null){
                 // 获取自增主键, 命名必须是id
