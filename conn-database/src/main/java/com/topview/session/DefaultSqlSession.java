@@ -109,4 +109,10 @@ public class DefaultSqlSession implements SqlSession {
             return 0;
         }
     }
+
+    @Override
+    public void closeDataSource() {
+       DatabaseManager.closeDataSource();
+    }
+    
 }

@@ -64,14 +64,14 @@ public class DatabaseManager {
         }
     }
 
-    //执行查询
-    public static ResultSet query(String sql, Object... params) throws SQLException {
-        Connection connection = getConnection();
-        PreparedStatement statement = connection.prepareStatement(sql);
-        for(int i = 0; i < params.length; i++){
-            statement.setObject(i + 1, params[i]);
-        }
-        ResultSet resultSet = statement.executeQuery();
-        return resultSet;
-    }
+    // //执行查询
+    // public static ResultSet query(String sql, Object... params) throws SQLException {
+    //     Connection connection = getConnection();
+    //     PreparedStatement statement = connection.prepareStatement(sql);
+    //     for(int i = 0; i < params.length; i++){
+    //         statement.setObject(i + 1, params[i]);
+    //     }
+    //     ResultSet resultSet = statement.executeQuery();
+    //     return resultSet;
+    // }
 }

@@ -19,4 +19,7 @@ public interface SqlSession {
     <T> List<T> selectList(MapperMethod mapperMethod, Object... params);
 
     int update(MapperMethod mapperMethod, Object... params);
+
+    void closeDataSource();
+
 } 

@@ -58,8 +58,12 @@ public class SqlExecutor {
      */
     public int update(Connection connection, MapperMethod mapperMethod, Object[] params) throws SQLException {
         String sql = mapperMethod.getSql();
-        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (PreparedStatement statement = connection.prepareStatement(sql), PreparedStatement.RETURN_GENERATED_KEYS) {
             setParameters(statement, params);
+            if(mapperMethod.getSqlCommandType() == SqlCommandType.INSERT && mapperMethod.getOptions() != null){
+                // 获取自增主键, 命名必须是id
+                mapperMethod.getParamNameValuePairs(params).get("id") = statement.getGeneratedKeys().getObject(1);
+            }
             return statement.executeUpdate();
         }
     }
