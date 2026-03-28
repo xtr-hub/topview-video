@@ -12,26 +12,26 @@ import com.topview.session.DefaultSqlSession;
 import com.topview.session.SqlSession;
 
 public class MapperRegistry {
-    // 记录所有已经注册的Mapper
+    // 记录所有已经注册的 Mapper
     private final Set<Class<?>> knownMappers = new HashSet<>();
-    // Mapper接口对应的MapperProxy
+    // Mapper 接口对应的 MapperProxy
     private final Map<Class<?>, Object> mapperProxyCache = new HashMap<>();
 
-    // 添加Mapper到注册set
+    // 添加 Mapper 到注册 set
     public void addMapper(Class<?> type) {
         // 判断是否为接口
         if (!type.isInterface()) {
             throw new RuntimeException("Type " + type + " is not an interface");
         }
-        //判断是否有@Mapper注解
-        if (type.isAnnotationPresent(Mapper.class)) {
-            throw new RuntimeException("Type " + type + " is already known to the MapperRegistry");
+        // 判断是否有@Mapper 注解
+        if (!type.isAnnotationPresent(Mapper.class)) {
+            throw new RuntimeException("Type " + type + " is not annotated with @Mapper");
         }
         if (knownMappers.contains(type)) {
             return;
         }
         knownMappers.add(type);
-        // 如果缓存中不存在该Mapper，则创建MapperProxy，防止创建多个MapperProxy
+        // 如果缓存中不存在该 Mapper，则创建 MapperProxy，防止创建多个 MapperProxy
         if (mapperProxyCache.containsKey(type))
             return;
         mapperProxyCache.put(type, new MapperProxy<>(type, new DefaultSqlSession()));

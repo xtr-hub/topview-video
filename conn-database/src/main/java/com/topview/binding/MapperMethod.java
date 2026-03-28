@@ -3,11 +3,11 @@ package com.topview.binding;
 import com.topview.annotation.*;
 
 import java.lang.reflect.Method;
+import java.util.Map;
 
 /**
  * 封装 Mapper 方法的所有信息
  */
-@MyData
 public class MapperMethod {
 
     /**
@@ -18,21 +18,21 @@ public class MapperMethod {
     }
 
     // SQL 命令类型
-    private final SqlCommandType type;
+    private SqlCommandType type;
     // 方法对象
-    private final Method method;
+    private Method method;
     // 方法名
-    private final String name;
+    private String name;
     // 参数类型
     private final Class<?>[] parameterTypes;
     // 返回值类型
     private final Class<?> returnType;
     // SQL 语句
-    private final String sql;
+    private String sql;
     // 结果映射注解
-    private final Results results;
+    private Results results;
     // 选项注解
-    private final Options options;
+    private Options options;
 
     public MapperMethod(Method method) {
         this.method = method;
@@ -61,5 +61,44 @@ public class MapperMethod {
         // 获取其他注解
         this.results = method.getAnnotation(Results.class);
         this.options = method.getAnnotation(Options.class);
+    }
+
+    /**
+     * 解析参数名值对
+     */
+    public Map<String, Object> getParamNameValuePairs(Object[] args) {
+        return ParamNameResolver.getParamNameValuePairs(this.method.getParameters(), args);
+    }
+
+    public Class<?> getReturnType() {
+        return this.returnType;
+    }
+
+    public SqlCommandType getSqlCommandType() {
+        return this.type;
+    }
+
+    public String getSql() {
+        return this.sql;
+    }
+
+    public Results getResults() {
+        return this.results;
+    }
+
+    public Options getOptions() {
+        return this.options;
+    }
+
+    public Method getMethod() {
+        return this.method;
+    }
+
+    public String getName() {
+        return this.name;
+    }
+
+    public Class<?>[] getParameterTypes() {
+        return this.parameterTypes;
     }
 }
