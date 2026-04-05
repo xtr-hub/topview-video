@@ -8,10 +8,12 @@
 3. 尝试写一个数据库链接工具
 4. 大概写了出来mybatis的最小可用版
 5. 现在写的conn-database基本可用，现在有写一个支持自动依赖注入的ioc容器的想法
+6. spring-ioc容器进度50%，目前正在尝试模拟spring的三级缓存机制以构建实例化过程
+7. my-lombok大抵是四了，目前我用的jdk版本对于内部api管控十分严格，因此像lombok一样使用TreeMaker是不现实的
 
 ## 项目简介
 
-本项目是一个多模块的 Java Web 应用，包含自研的 Lombok 风格注解处理器和轻量级数据库 ORM 框架。
+本项目是一个多模块的 Java Web 应用，包含自研的 Lombok 风格注解处理器、轻量级数据库 ORM 框架以及自研的 Spring 风格 IOC 容器。
 
 ## 模块结构
 
@@ -19,6 +21,7 @@
 video-management/
 ├── my-lombok/          # 自研 Lombok 风格注解处理器
 ├── conn-database/      # 轻量级数据库 ORM 框架
+├── my-spring-boot/     # 自研 Spring 风格 IOC 容器
 ├── video-common/       # 公共工具模块
 ├── video-pojo/         # 数据对象模块
 └── video-server/       # Web 服务模块
@@ -35,7 +38,7 @@ video-management/
 - 支持无参构造和全参构造注入
 
 **技术栈：**
-- Java 21
+- Java 17+
 - Java Compiler Tree API
 
 ### 2. conn-database
@@ -63,6 +66,61 @@ video-management/
 | `MapperProxy` | Mapper 接口代理处理器 |
 | `MapperRegistry` | Mapper 注册中心 |
 | `DatabaseManager` | 数据库连接管理 |
+
+### 3. my-spring-boot
+
+自研的 Spring 风格 IOC 容器，支持自动依赖注入和组件扫描。
+
+**特性：**
+- 基于注解的组件扫描（`@Component`、`@Service`、`@Controller`、`@Configuration`）
+- 自动依赖注入（`@Autowired`）
+- Bean 定义和管理（`@Bean`）
+- 类路径扫描器（`ClassPathBeanDefinitionScanner`）
+- 包扫描工具类（`FileUtil`）
+
+**核心组件：**
+
+| 组件 | 说明 |
+|------|------|
+| `ApplicationContext` | 应用上下文，管理 Bean 生命周期 |
+| `BeanFactory` | Bean 工厂接口 |
+| `DefaultListableBeanFactory` | 默认 Bean 工厂实现 |
+| `BeanDefinition` | Bean 定义元数据 |
+| `ClassPathBeanDefinitionScanner` | 类路径扫描器 |
+| `FileUtil` | 文件扫描工具类 |
+
+**使用示例：**
+
+```java
+// 定义组件
+@Component
+public class UserService {
+    @Autowired
+    private UserMapper userMapper;
+    
+    public User getUser(Long id) {
+        return userMapper.findById(id);
+    }
+}
+
+// 配置类
+@Configuration
+public class AppConfig {
+    @Bean
+    public DataSource dataSource() {
+        // 创建数据源
+    }
+}
+
+// 启动应用
+ApplicationContext context = new ApplicationContext("com.topview");
+UserService userService = context.getBean(UserService.class);
+```
+
+**技术栈：**
+- Java 17+
+- 反射 API
+- 类加载机制
 
 **使用示例：**
 
@@ -103,10 +161,10 @@ try {
 
 ## 技术栈
 
-- **后端框架**: 自研轻量级框架
+- **后端框架**: 自研轻量级框架（Spring 风格 IOC + MyBatis 风格 ORM）
 - **数据库**: MySQL 8.0.33
 - **连接池**: HikariCP 5.0.1
-- **JDK 版本**: 17/21
+- **JDK 版本**: 17+
 - **构建工具**: Maven 3.9.4
 
 ## 快速开始
@@ -130,7 +188,12 @@ cd video-management
 mvn clean install -pl my-lombok
 ```
 
-3. 编译整个项目
+3. 安装 my-spring-boot 到本地仓库（可选）
+```bash
+mvn clean install -pl my-spring-boot
+```
+
+4. 编译整个项目
 ```bash
 mvn clean compile
 ```
@@ -169,6 +232,20 @@ validationTimeout=5000
 List<User> findAll();
 ```
 
+### 使用 IOC 容器
+
+1. 在类上添加 `@Component`、`@Service` 或 `@Controller` 注解
+2. 使用 `@Autowired` 注入依赖
+3. 通过 `ApplicationContext` 获取 Bean 实例
+
+```java
+// 初始化容器，扫描指定包
+ApplicationContext context = new ApplicationContext("com.topview");
+
+// 获取 Bean
+UserService userService = context.getBean(UserService.class);
+```
+
 ## 项目状态
 
 - [x] 数据库连接管理
@@ -176,6 +253,9 @@ List<User> findAll();
 - [x] Mapper 接口代理
 - [x] 结果集自动映射
 - [x] 事务管理
+- [x] IOC 容器基础框架
+- [x] 组件扫描功能
+- [x] 自动依赖注入
 - [ ] 视频管理业务功能开发中
 
 ## 注意事项
@@ -183,6 +263,8 @@ List<User> findAll();
 1. `my-lombok` 模块需要特殊的编译器参数才能正常工作
 2. IDE 中可能需要启用注解处理（Annotation Processing）
 3. 建议使用命令行 Maven 进行构建
+4. `my-spring-boot` 模块目前支持基础的组件扫描和依赖注入
+5. 类扫描功能仅支持文件系统下的 class 文件，暂不支持 JAR 包扫描
 
 ## 许可证
 

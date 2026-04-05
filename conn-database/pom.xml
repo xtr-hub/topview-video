@@ -34,6 +34,11 @@
             <artifactId>my-lombok</artifactId>
             <version>1.0-SNAPSHOT</version>
         </dependency>
+        <dependency>
+            <groupId>com.topview</groupId>
+            <artifactId>my-spring-boot</artifactId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
 
     </dependencies>
     

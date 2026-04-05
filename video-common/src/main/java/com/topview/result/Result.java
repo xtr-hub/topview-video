@@ -36,8 +36,5 @@ public class Result<T> implements Serializable {
         return result;
     }
 
-    public static void main(String[] args) {
-        Result<Object> objectResult = new Result<>();
-    }
 
 }
