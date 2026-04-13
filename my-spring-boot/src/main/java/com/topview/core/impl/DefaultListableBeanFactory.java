@@ -36,8 +36,8 @@ public class DefaultListableBeanFactory implements BeanFactory {
     }
 
     private Object getBean(BeanDefinition beanDefinition) {
-        String name = beanDefinition.getBeanName();
         if(beanDefinition == null) return null;
+        String name = beanDefinition.getBeanName();
         try {
             Object object = beanDefinition.getBeanClass().getDeclaredConstructor().newInstance();
             //如果有需要处理的方法或字段就进行特殊处理
