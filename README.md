@@ -10,6 +10,7 @@
 5. 现在写的conn-database基本可用，现在有写一个支持自动依赖注入的ioc容器的想法
 6. spring-ioc容器进度50%，目前正在尝试模拟spring的三级缓存机制以构建实例化过程
 7. my-lombok大抵是四了，目前我用的jdk版本对于内部api管控十分严格，因此像lombok一样使用TreeMaker是不现实的
+8. IOC容器现在实现了单例缓存版本，现在正在封装java的HttpApi到my-spring-boot中
 
 ## 项目简介
 
