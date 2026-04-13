@@ -1,8 +1,7 @@
 package com.topview.core.impl;
 
 import com.topview.annotation.Component;
-import com.topview.bean.BeanDefinition;
-import com.topview.bean.impl.DefaultListableBeanFactory;
+import com.topview.model.BeanDefinition;
 import com.topview.util.FileUtil;
 
 import java.util.HashMap;
@@ -30,6 +29,6 @@ public class ClassPathBeanDefinitionScanner {
     }
 
     public static void main(String[] args) {
-        scanBean(BeanDefinition.class);
+        scanBean(DefaultListableBeanFactory.class);
     }
 }
