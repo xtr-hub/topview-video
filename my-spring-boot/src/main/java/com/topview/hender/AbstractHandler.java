@@ -6,8 +6,15 @@ import com.topview.model.AbstractController;
 import com.topview.model.HttpUrl;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Scanner;
+
+import static java.net.URLDecoder.decode;
 
 /**
  * 路由器,负责分发url
@@ -40,17 +47,150 @@ public class AbstractHandler implements HttpHandler {
             return;
         }
 
-        //TODO加入参数自动注入逻辑
+        Object[] args = getArgs(exchange, targetMethod, type);
 
         try {
             String controllerName = controller.getControllerName(new HttpUrl(path, type));
             Object targetController = controller.getController(controllerName);
-            Object result = targetMethod.invoke(targetController);
+            Object result = targetMethod.invoke(targetController, args);
             String response = result != null ? result.toString() : "";
             sendResponse(exchange, 200, response);
         } catch (Exception e) {
             sendResponse(exchange, 500, "Internal Server Error");
         }
+    }
+
+    //参数注入，思路是先从url或者body中获取以参数名为主键，以String值为v的map集合，然后遍历方法参数逐个注入，
+    //目前只支持基本类型，如果有复杂的类型需要传，那么请使用httpExchange作为参数
+    private Object[] getArgs(HttpExchange exchange, Method targetMethod, HttpUrl.Type type) {
+        Class<?>[] paramTypes = targetMethod.getParameterTypes();
+        if (paramTypes.length == 0) {
+            return new Object[0];
+        }
+
+        Object[] args = new Object[paramTypes.length];
+        
+        switch (type) {
+            case GET -> {
+                String query = exchange.getRequestURI().getQuery();
+                getArgsByType(exchange, paramTypes, args, query);
+            }
+            case POST, PUT -> {
+                try {
+                    String body = readRequestBody(exchange);
+                    getArgsByType(exchange, paramTypes, args, body);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+            case DELETE -> {
+                for (int i = 0; i < paramTypes.length; i++) {
+                    Class<?> paramType = paramTypes[i];
+                    if (paramType == HttpExchange.class) {
+                        args[i] = exchange;
+                    } else {
+                        args[i] = null;
+                    }
+                }
+            }
+        }
+        
+        return args;
+    }
+
+    private void getArgsByType(HttpExchange exchange, Class<?>[] paramTypes, Object[] args, String query) {
+        Map<String, String> params = parseQueryString(query);
+
+        for (int i = 0; i < paramTypes.length; i++) {
+            Class<?> paramType = paramTypes[i];
+            if (paramType == HttpExchange.class) {
+                args[i] = exchange;
+            } else if (paramType == String.class) {
+                args[i] = getParamValue(params, i, paramType);
+            } else if (paramType.isPrimitive() || Number.class.isAssignableFrom(paramType)) {
+                args[i] = getParamValue(params, i, paramType);
+            } else {
+                args[i] = null;
+            }
+        }
+    }
+
+    private Map<String, String> parseQueryString(String query) {
+        Map<String, String> params = new HashMap<>();
+        if (query == null || query.isEmpty()) {
+            return params;
+        }
+        
+        String[] pairs = query.split("&");
+        for (String pair : pairs) {
+            String[] keyValue = pair.split("=", 2);
+            if (keyValue.length == 2) {
+                try {
+                    String key = decode(keyValue[0], StandardCharsets.UTF_8);
+                    String value = decode(keyValue[1], StandardCharsets.UTF_8);
+                    params.put(key, value);
+                } catch (Exception e) {
+                    params.put(keyValue[0], keyValue[1]);
+                }
+            }
+        }
+        return params;
+    }
+
+    private String readRequestBody(HttpExchange exchange) throws IOException {
+        InputStream inputStream = exchange.getRequestBody();
+        Scanner scanner = new Scanner(inputStream, StandardCharsets.UTF_8);
+        StringBuilder builder = new StringBuilder();
+        while (scanner.hasNextLine()) {
+            builder.append(scanner.nextLine());
+        }
+        scanner.close();
+        return builder.toString();
+    }
+
+    private Object getParamValue(Map<String, String> params, int paramIndex, Class<?> paramType) {
+        String paramName = "arg" + paramIndex;
+        String value = params.get(paramName);
+        
+        if (value == null) {
+            return getDefaultValue(paramType);
+        }
+        
+        try {
+            if (paramType == String.class) {
+                return value;
+            } else if (paramType == int.class || paramType == Integer.class) {
+                return Integer.parseInt(value);
+            } else if (paramType == long.class || paramType == Long.class) {
+                return Long.parseLong(value);
+            } else if (paramType == double.class || paramType == Double.class) {
+                return Double.parseDouble(value);
+            } else if (paramType == float.class || paramType == Float.class) {
+                return Float.parseFloat(value);
+            } else if (paramType == boolean.class || paramType == Boolean.class) {
+                return Boolean.parseBoolean(value);
+            } else if (paramType == short.class || paramType == Short.class) {
+                return Short.parseShort(value);
+            } else if (paramType == byte.class || paramType == Byte.class) {
+                return Byte.parseByte(value);
+            }
+        } catch (NumberFormatException e) {
+            return getDefaultValue(paramType);
+        }
+        
+        return null;
+    }
+
+    private Object getDefaultValue(Class<?> type) {
+        if (type == int.class) return 0;
+        if (type == long.class) return 0L;
+        if (type == double.class) return 0.0;
+        if (type == float.class) return 0.0f;
+        if (type == boolean.class) return false;
+        if (type == short.class) return (short) 0;
+        if (type == byte.class) return (byte) 0;
+        if (type == char.class) return '\u0000';
+        return null;
     }
 
     private HttpUrl.Type convertToHttpUrlType(String method) {
