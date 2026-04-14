@@ -16,7 +16,6 @@ public class AbstractHandler implements HttpHandler {
 
     private AbstractController controller;
 
-    //TODO加入不同的url前缀标识
 
     public AbstractHandler(AbstractController controller) {
         this.controller = controller;
@@ -44,8 +43,9 @@ public class AbstractHandler implements HttpHandler {
         //TODO加入参数自动注入逻辑
 
         try {
-            //执行目标方法
-            Object result = targetMethod.invoke(controller.getController());
+            String controllerName = controller.getControllerName(new HttpUrl(path, type));
+            Object targetController = controller.getController(controllerName);
+            Object result = targetMethod.invoke(targetController);
             String response = result != null ? result.toString() : "";
             sendResponse(exchange, 200, response);
         } catch (Exception e) {

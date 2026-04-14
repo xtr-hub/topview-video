@@ -20,12 +20,13 @@ public class SpringApplication {
         }
         
         startHttpServer(beanFactory);
+        System.out.println("启动springboot成功！");
     }
 
     //启动服务器
     private static void startHttpServer(DefaultListableBeanFactory beanFactory) {
         try {
-            HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
+            HttpServer server = HttpServer.create(new InetSocketAddress(8086), 0);
             Map<String, BeanDefinition> beanDefinitions = beanFactory.getBeanDefinitionMap();
             
             for (Map.Entry<String, BeanDefinition> entry : beanDefinitions.entrySet()) {

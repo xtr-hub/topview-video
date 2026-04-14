@@ -1,64 +1,59 @@
 package com.topview.model;
 
 import java.lang.reflect.Method;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * 所用Controller类的总集
  */
 public class AbstractController {
 
-    private Set<Object> controller;
+    private Map<String, Object> controller;//存实例化之后的Controller
 
-    private Map<HttpUrl, Method> controllerMethod;
+    private Map<HttpUrl, Method> controllerMethod;//存Method
+
+    private Map<HttpUrl, String> methodToControllerName;//映射表存Method与Controller的关系
 
     public AbstractController() {
+        this.controller = new HashMap<>();
+        this.controllerMethod = new HashMap<>();
+        this.methodToControllerName = new HashMap<>();
     }
 
-    public AbstractController(Set<Object> controller, Map<HttpUrl, Method> controllerMethod) {
+    public AbstractController(Map<String, Object> controller, Map<HttpUrl, Method> controllerMethod) {
         this.controller = controller;
         this.controllerMethod = controllerMethod;
+        this.methodToControllerName = new HashMap<>();
     }
 
     public Method getMethod(HttpUrl httpUrl) {
         return controllerMethod.get(httpUrl);
     }
 
-    /**
-     * 获取
-     *
-     * @return controller
-     */
-    public Set<Object> getController() {
+    public void putController(String name, Object controller) {
+        this.controller.put(name, controller);
+    }
+
+    public Object getController(String name) {
+        return controller.get(name);
+    }
+
+    public Map<String, Object> getControllers() {
         return controller;
     }
 
-    /**
-     * 设置
-     *
-     * @param controller
-     */
-    public void setController(Set<Object> controller) {
-        this.controller = controller;
-    }
-
-    /**
-     * 获取
-     *
-     * @return controllerMethod
-     */
     public Map<HttpUrl, Method> getControllerMethod() {
         return controllerMethod;
     }
 
-    /**
-     * 设置
-     *
-     * @param controllerMethod
-     */
-    public void setControllerMethod(Map<HttpUrl, Method> controllerMethod) {
-        this.controllerMethod = controllerMethod;
+    public void putMethod(HttpUrl url, Method method, String controllerName) {
+        this.controllerMethod.put(url, method);
+        this.methodToControllerName.put(url, controllerName);
+    }
+
+    public String getControllerName(HttpUrl url) {
+        return methodToControllerName.get(url);
     }
 
     public String toString() {

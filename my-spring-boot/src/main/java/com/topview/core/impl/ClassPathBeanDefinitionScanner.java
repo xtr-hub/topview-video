@@ -4,6 +4,7 @@ import com.topview.annotation.Component;
 import com.topview.model.BeanDefinition;
 import com.topview.util.FileUtil;
 
+import java.lang.annotation.Annotation;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -13,6 +14,21 @@ import java.util.Map;
  * 扫描组件，封装进BeanDefinition
  */
 public class ClassPathBeanDefinitionScanner {
+
+    //检查元注解
+    private static boolean hasComponentAnnotation(Class<?> clazz) {
+        if (clazz.isAnnotationPresent(Component.class)) {
+            return true;
+        }
+        
+        for (Annotation annotation : clazz.getAnnotations()) {
+            if (annotation.annotationType().isAnnotationPresent(Component.class)) {
+                return true;
+            }
+        }
+        
+        return false;
+    }
 
     /**
      * 扫描指定class文件所在所有java文件获取有注解的bean容器管理部分
@@ -32,8 +48,8 @@ public class ClassPathBeanDefinitionScanner {
         for (Class<?> aClass : allClass) {
             if(aClass == null) continue;
             
-            //如果没有Component注释就跳过
-            if(!aClass.isAnnotationPresent(Component.class)) continue;
+            //如果没有Component注释就跳过（支持元注解）
+            if(!hasComponentAnnotation(aClass)) continue;
             
             try {
                 BeanDefinition beanDefinition = new BeanDefinition(aClass);

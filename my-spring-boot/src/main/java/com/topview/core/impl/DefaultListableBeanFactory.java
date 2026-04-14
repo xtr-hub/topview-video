@@ -131,9 +131,8 @@ public class DefaultListableBeanFactory implements BeanFactory {
      */
     @Override
     public AbstractController getController() {
-
-        Map<HttpUrl, Method> proxyMethod = new HashMap<>();
-        Set<Object> controllers = new HashSet<>();
+        AbstractController abstractController = new AbstractController();
+        
         for (BeanDefinition beanDefinition : this.controllers) {
             if(beanDefinition == null) {
                 throw new IllegalArgumentException("beanDefinition cannot be null");
@@ -144,35 +143,35 @@ public class DefaultListableBeanFactory implements BeanFactory {
             Object controller = getBean(beanDefinition.getBeanName());
             if(controller == null) continue;
             
-            controllers.add(controller);
+            abstractController.putController(beanDefinition.getBeanName(), controller);
 
             String urlPre = beanDefinition.getBeanClass()
                     .getAnnotation(RequestController.class).value()[0];
             Map<Class<? extends Annotation>, List<Method>> annotatedMethods = beanDefinition.getAnnotatedMethods();
+            String controllerName = beanDefinition.getBeanName();
 
-            putMap(annotatedMethods, urlPre, proxyMethod, PostMapping.class, HttpUrl.Type.POST);
-            putMap(annotatedMethods, urlPre, proxyMethod, PutMapping.class, HttpUrl.Type.PUT);
-            putMap(annotatedMethods, urlPre, proxyMethod, DeleteMapping.class, HttpUrl.Type.DELETE);
-            putMap(annotatedMethods, urlPre, proxyMethod, GetMapping.class, HttpUrl.Type.GET);
+            putMap(annotatedMethods, urlPre, abstractController, controllerName, PostMapping.class, HttpUrl.Type.POST);
+            putMap(annotatedMethods, urlPre, abstractController, controllerName, PutMapping.class, HttpUrl.Type.PUT);
+            putMap(annotatedMethods, urlPre, abstractController, controllerName, DeleteMapping.class, HttpUrl.Type.DELETE);
+            putMap(annotatedMethods, urlPre, abstractController, controllerName, GetMapping.class, HttpUrl.Type.GET);
         }
 
-        return new AbstractController(controllers, proxyMethod);
-
+        return abstractController;
     }
 
-    private static void putMap(Map<Class<? extends Annotation>, List<Method>> annotatedMethods, String urlPre, Map<HttpUrl, Method> proxyMethod, Class<? extends Annotation> mappingClass, HttpUrl.Type type) {
+    private static void putMap(Map<Class<? extends Annotation>, List<Method>> annotatedMethods, String urlPre, AbstractController abstractController, String controllerName, Class<? extends Annotation> mappingClass, HttpUrl.Type type) {
         for (Method method : annotatedMethods.getOrDefault(mappingClass, new ArrayList<>())) {
             Annotation annotation = method.getAnnotation(mappingClass);
             if (annotation != null) {
                 try {
-                    //通过反射获取value属性
                     Method valueMethod = mappingClass.getMethod("value");
                     String[] values = (String[]) valueMethod.invoke(annotation);
                             
                     if (values != null && values.length > 0) {
                         String url = urlPre + values[0];
                         HttpUrl httpUrl = new HttpUrl(url, type);
-                        proxyMethod.put(httpUrl, method);
+                        System.out.println("已监听url: " + url);
+                        abstractController.putMethod(httpUrl, method, controllerName);
                     }
                 } catch (Exception e) {
                     System.err.println("Failed to process mapping annotation: " + mappingClass.getSimpleName() + ", error: " + e.getMessage());

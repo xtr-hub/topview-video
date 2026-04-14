@@ -45,6 +45,7 @@ public class HttpUrl {
         return "HttpUrl{url = " + url + ", type = " + type + "}";
     }
 
+    //重要!重写hashcode与equals
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
