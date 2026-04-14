@@ -45,6 +45,21 @@ public class HttpUrl {
         return "HttpUrl{url = " + url + ", type = " + type + "}";
     }
 
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        HttpUrl httpUrl = (HttpUrl) o;
+        return type == httpUrl.type && url.equals(httpUrl.url);
+    }
+
+    @Override
+    public int hashCode() {
+        int result = url.hashCode();
+        result = 31 * result + type.hashCode();
+        return result;
+    }
+
     public enum Type {
         POST,
         PUT,

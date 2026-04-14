@@ -140,23 +140,22 @@ public class DefaultListableBeanFactory implements BeanFactory {
             }
             if(beanDefinition.getBeanType() != BeanDefinition.BeanType.CONTROLLER)
                 throw new IllegalArgumentException("beanType must be CONTROLLER");
-            //创建bean对象
-            Object controller = getBean(beanDefinition.getBeanName());//这里根据名字创建
-            if(controller == null) return new AbstractController();
+            
+            Object controller = getBean(beanDefinition.getBeanName());
+            if(controller == null) continue;
+            
+            controllers.add(controller);
 
-            //获取url前缀
             String urlPre = beanDefinition.getBeanClass()
                     .getAnnotation(RequestController.class).value()[0];
             Map<Class<? extends Annotation>, List<Method>> annotatedMethods = beanDefinition.getAnnotatedMethods();
 
-            //加入Map中
             putMap(annotatedMethods, urlPre, proxyMethod, PostMapping.class, HttpUrl.Type.POST);
             putMap(annotatedMethods, urlPre, proxyMethod, PutMapping.class, HttpUrl.Type.PUT);
             putMap(annotatedMethods, urlPre, proxyMethod, DeleteMapping.class, HttpUrl.Type.DELETE);
             putMap(annotatedMethods, urlPre, proxyMethod, GetMapping.class, HttpUrl.Type.GET);
         }
 
-        //创建Controller对象
         return new AbstractController(controllers, proxyMethod);
 
     }

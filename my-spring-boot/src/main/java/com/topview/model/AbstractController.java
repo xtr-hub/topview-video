@@ -1,7 +1,6 @@
 package com.topview.model;
 
 import java.lang.reflect.Method;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -22,12 +21,13 @@ public class AbstractController {
         this.controllerMethod = controllerMethod;
     }
 
-    public Method getMethod(HttpUrl httpUrl){
+    public Method getMethod(HttpUrl httpUrl) {
         return controllerMethod.get(httpUrl);
     }
 
     /**
      * 获取
+     *
      * @return controller
      */
     public Set<Object> getController() {
@@ -36,6 +36,7 @@ public class AbstractController {
 
     /**
      * 设置
+     *
      * @param controller
      */
     public void setController(Set<Object> controller) {
@@ -44,6 +45,7 @@ public class AbstractController {
 
     /**
      * 获取
+     *
      * @return controllerMethod
      */
     public Map<HttpUrl, Method> getControllerMethod() {
@@ -52,6 +54,7 @@ public class AbstractController {
 
     /**
      * 设置
+     *
      * @param controllerMethod
      */
     public void setControllerMethod(Map<HttpUrl, Method> controllerMethod) {

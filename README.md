@@ -70,14 +70,15 @@ video-management/
 
 ### 3. my-spring-boot
 
-自研的 Spring 风格 IOC 容器，支持自动依赖注入和组件扫描。
+自研的 Spring 风格 IOC 容器，支持自动依赖注入、组件扫描和 Web 路由。
 
 **特性：**
-- 基于注解的组件扫描（`@Component`、`@Service`、`@Controller`、`@Configuration`）
+- 基于注解的组件扫描（`@Component`、`@Service`、`@RequestController`）
 - 自动依赖注入（`@Autowired`）
 - Bean 定义和管理（`@Bean`）
+- RESTful 路由映射（`@GetMapping`、`@PostMapping`、`@PutMapping`、`@DeleteMapping`）
+- 内置 HTTP 服务器（基于 JDK HttpServer）
 - 类路径扫描器（`ClassPathBeanDefinitionScanner`）
-- 包扫描工具类（`FileUtil`）
 
 **核心组件：**
 
@@ -87,84 +88,49 @@ video-management/
 | `BeanFactory` | Bean 工厂接口 |
 | `DefaultListableBeanFactory` | 默认 Bean 工厂实现 |
 | `BeanDefinition` | Bean 定义元数据 |
+| `AbstractController` | Controller 总集，管理所有路由 |
+| `AbstractHandler` | HTTP 请求处理器，负责路由分发 |
+| `SpringApplication` | 应用启动类 |
 | `ClassPathBeanDefinitionScanner` | 类路径扫描器 |
-| `FileUtil` | 文件扫描工具类 |
 
 **使用示例：**
 
 ```java
-// 定义组件
+// 定义 Controller
+@RequestController("/api/user")
 @Component
-public class UserService {
-    @Autowired
-    private UserMapper userMapper;
+public class UserController {
     
-    public User getUser(Long id) {
-        return userMapper.findById(id);
+    @Autowired
+    private UserService userService;
+    
+    @GetMapping("/list")
+    public String list() {
+        return "User List";
     }
-}
-
-// 配置类
-@Configuration
-public class AppConfig {
-    @Bean
-    public DataSource dataSource() {
-        // 创建数据源
+    
+    @PostMapping("/add")
+    public String add() {
+        return "User Added";
     }
 }
 
 // 启动应用
-ApplicationContext context = new ApplicationContext("com.topview");
-UserService userService = context.getBean(UserService.class);
+@SpringBootApplication.run(Application.class, args);
 ```
 
 **技术栈：**
 - Java 17+
 - 反射 API
 - 类加载机制
-
-**使用示例：**
-
-```java
-// 定义 Mapper 接口
-@Mapper
-public interface UserMapper {
-    @Select("SELECT * FROM users WHERE id = #{id}")
-    User findById(Long id);
-
-    @Select("SELECT * FROM users")
-    List<User> findAll();
-
-    @Insert("INSERT INTO users(name, email) VALUES(#{name}, #{email})")
-    int insert(@Param("name") String name, @Param("email") String email);
-}
-
-// 使用
-SqlSession session = new DefaultSqlSession();
-UserMapper mapper = session.getMapper(UserMapper.class);
-
-// 查询
-User user = mapper.findById(1L);
-List<User> users = mapper.findAll();
-
-// 插入
-int rows = mapper.insert("张三", "zhangsan@example.com");
-session.commit();
-
-// 事务回滚
-try {
-    // 业务操作
-    session.rollback();
-} catch (Exception e) {
-    session.rollback();
-}
-```
+- JDK HttpServer
 
 ## 技术栈
 
-- **后端框架**: 自研轻量级框架（Spring 风格 IOC + MyBatis 风格 ORM）
+- **后端框架**: 自研轻量级框架（Spring 风格 IOC + MyBatis 风格 ORM + Web 路由）
 - **数据库**: MySQL 8.0.33
 - **连接池**: HikariCP 5.0.1
+- **Web 服务器**: JDK HttpServer
 - **JDK 版本**: 17+
 - **构建工具**: Maven 3.9.4
 
@@ -235,16 +201,44 @@ List<User> findAll();
 
 ### 使用 IOC 容器
 
-1. 在类上添加 `@Component`、`@Service` 或 `@Controller` 注解
+1. 在类上添加 `@Component`、`@Service` 或 `@RequestController` 注解
 2. 使用 `@Autowired` 注入依赖
 3. 通过 `ApplicationContext` 获取 Bean 实例
 
 ```java
 // 初始化容器，扫描指定包
-ApplicationContext context = new ApplicationContext("com.topview");
+ApplicationContext context = new AnnotationConfigApplicationContext(Application.class);
 
 // 获取 Bean
 UserService userService = context.getBean(UserService.class);
+```
+
+### 创建 Web Controller
+
+1. 使用 `@RequestController` 定义 Controller 和基础路径
+2. 使用 `@GetMapping`、`@PostMapping` 等定义路由
+3. 通过 `SpringApplication.run()` 启动 HTTP 服务器
+
+```java
+@RequestController("/api/test")
+@Component
+public class TestController {
+    
+    @GetMapping("/hello")
+    public String hello() {
+        return "Hello World";
+    }
+    
+    @PostMapping("/data")
+    public String postData() {
+        return "Data Posted";
+    }
+}
+
+// 启动服务器（默认端口 8080）
+SpringApplication.run(Application.class, args);
+
+// 访问: http://localhost:8080/api/test/hello
 ```
 
 ## 项目状态
@@ -257,6 +251,8 @@ UserService userService = context.getBean(UserService.class);
 - [x] IOC 容器基础框架
 - [x] 组件扫描功能
 - [x] 自动依赖注入
+- [x] RESTful 路由映射
+- [x] HTTP 服务器集成
 - [ ] 视频管理业务功能开发中
 
 ## 注意事项
@@ -264,8 +260,10 @@ UserService userService = context.getBean(UserService.class);
 1. `my-lombok` 模块需要特殊的编译器参数才能正常工作
 2. IDE 中可能需要启用注解处理（Annotation Processing）
 3. 建议使用命令行 Maven 进行构建
-4. `my-spring-boot` 模块目前支持基础的组件扫描和依赖注入
+4. `my-spring-boot` 模块支持完整的 IOC、依赖注入和 Web 路由功能
 5. 类扫描功能仅支持文件系统下的 class 文件，暂不支持 JAR 包扫描
+6. HTTP 服务器默认监听 8080 端口
+7. 路由匹配采用精确匹配方式
 
 ## 许可证
 
