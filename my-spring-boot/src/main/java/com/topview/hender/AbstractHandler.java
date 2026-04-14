@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.reflect.Method;
+import java.lang.reflect.Parameter;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
@@ -69,50 +70,52 @@ public class AbstractHandler implements HttpHandler {
         }
 
         Object[] args = new Object[paramTypes.length];
+        String[] paramNames = getParameterNames(targetMethod);
         
+        Map<String, String> params;
         switch (type) {
             case GET -> {
                 String query = exchange.getRequestURI().getQuery();
-                getArgsByType(exchange, paramTypes, args, query);
+                params = parseQueryString(query);
             }
             case POST, PUT -> {
                 try {
                     String body = readRequestBody(exchange);
-                    getArgsByType(exchange, paramTypes, args, body);
+                    params = parseQueryString(body);
                 } catch (Exception e) {
                     e.printStackTrace();
+                    params = new HashMap<>();
                 }
             }
-            case DELETE -> {
-                for (int i = 0; i < paramTypes.length; i++) {
-                    Class<?> paramType = paramTypes[i];
-                    if (paramType == HttpExchange.class) {
-                        args[i] = exchange;
-                    } else {
-                        args[i] = null;
-                    }
-                }
+            default -> {
+                params = new HashMap<>();
+            }
+        }
+        
+        for (int i = 0; i < paramTypes.length; i++) {
+            Class<?> paramType = paramTypes[i];
+            if (paramType == HttpExchange.class) {
+                args[i] = exchange;
+            } else {
+                String paramName = paramNames != null && i < paramNames.length ? paramNames[i] : "arg" + i;
+                args[i] = getParamValue(params, paramName, paramType);
             }
         }
         
         return args;
     }
 
-    private void getArgsByType(HttpExchange exchange, Class<?>[] paramTypes, Object[] args, String query) {
-        Map<String, String> params = parseQueryString(query);
-
-        for (int i = 0; i < paramTypes.length; i++) {
-            Class<?> paramType = paramTypes[i];
-            if (paramType == HttpExchange.class) {
-                args[i] = exchange;
-            } else if (paramType == String.class) {
-                args[i] = getParamValue(params, i, paramType);
-            } else if (paramType.isPrimitive() || Number.class.isAssignableFrom(paramType)) {
-                args[i] = getParamValue(params, i, paramType);
+    private String[] getParameterNames(Method method) {
+        Parameter[] parameters = method.getParameters();
+        String[] names = new String[parameters.length];
+        for (int i = 0; i < parameters.length; i++) {
+            if (parameters[i].isNamePresent()) {
+                names[i] = parameters[i].getName();
             } else {
-                args[i] = null;
+                names[i] = "arg" + i;
             }
         }
+        return names;
     }
 
     private Map<String, String> parseQueryString(String query) {
@@ -148,8 +151,7 @@ public class AbstractHandler implements HttpHandler {
         return builder.toString();
     }
 
-    private Object getParamValue(Map<String, String> params, int paramIndex, Class<?> paramType) {
-        String paramName = "arg" + paramIndex;
+    private Object getParamValue(Map<String, String> params, String paramName, Class<?> paramType) {
         String value = params.get(paramName);
         
         if (value == null) {
