@@ -70,7 +70,6 @@ public class AbstractHandler implements HttpHandler {
         }
 
         Object[] args = new Object[paramTypes.length];
-        String[] paramNames = getParameterNames(targetMethod);
         
         Map<String, String> params;
         switch (type) {
@@ -92,12 +91,13 @@ public class AbstractHandler implements HttpHandler {
             }
         }
         
+        java.lang.reflect.Parameter[] parameters = targetMethod.getParameters();
         for (int i = 0; i < paramTypes.length; i++) {
             Class<?> paramType = paramTypes[i];
             if (paramType == HttpExchange.class) {
                 args[i] = exchange;
             } else {
-                String paramName = paramNames != null && i < paramNames.length ? paramNames[i] : "arg" + i;
+                String paramName = getParamName(parameters[i], i);
                 args[i] = getParamValue(params, paramName, paramType);
             }
         }
@@ -105,17 +105,20 @@ public class AbstractHandler implements HttpHandler {
         return args;
     }
 
-    private String[] getParameterNames(Method method) {
-        Parameter[] parameters = method.getParameters();
-        String[] names = new String[parameters.length];
-        for (int i = 0; i < parameters.length; i++) {
-            if (parameters[i].isNamePresent()) {
-                names[i] = parameters[i].getName();
-            } else {
-                names[i] = "arg" + i;
+    private String getParamName(java.lang.reflect.Parameter parameter, int index) {
+        if (parameter.isAnnotationPresent(com.topview.annotation.RequestParam.class)) {
+            com.topview.annotation.RequestParam requestParam = parameter.getAnnotation(com.topview.annotation.RequestParam.class);
+            String value = requestParam.value();
+            if (!value.isEmpty()) {
+                return value;
             }
         }
-        return names;
+        
+        if (parameter.isNamePresent()) {
+            return parameter.getName();
+        }
+        
+        return "arg" + index;
     }
 
     private Map<String, String> parseQueryString(String query) {
