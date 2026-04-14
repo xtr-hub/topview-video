@@ -2,6 +2,7 @@ package com.topview.hender;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
+import com.topview.annotation.RequestParam;
 import com.topview.model.AbstractController;
 import com.topview.model.HttpUrl;
 
@@ -86,12 +87,10 @@ public class AbstractHandler implements HttpHandler {
                     params = new HashMap<>();
                 }
             }
-            default -> {
-                params = new HashMap<>();
-            }
+            default -> params = new HashMap<>();
         }
         
-        java.lang.reflect.Parameter[] parameters = targetMethod.getParameters();
+        Parameter[] parameters = targetMethod.getParameters();
         for (int i = 0; i < paramTypes.length; i++) {
             Class<?> paramType = paramTypes[i];
             if (paramType == HttpExchange.class) {
@@ -105,9 +104,10 @@ public class AbstractHandler implements HttpHandler {
         return args;
     }
 
-    private String getParamName(java.lang.reflect.Parameter parameter, int index) {
-        if (parameter.isAnnotationPresent(com.topview.annotation.RequestParam.class)) {
-            com.topview.annotation.RequestParam requestParam = parameter.getAnnotation(com.topview.annotation.RequestParam.class);
+    private String getParamName(Parameter parameter, int index) {
+        if (parameter.isAnnotationPresent(RequestParam.class)) {
+            //从注解获得参数名
+            RequestParam requestParam = parameter.getAnnotation(RequestParam.class);
             String value = requestParam.value();
             if (!value.isEmpty()) {
                 return value;
@@ -117,7 +117,7 @@ public class AbstractHandler implements HttpHandler {
         if (parameter.isNamePresent()) {
             return parameter.getName();
         }
-        
+        //默认参数名是args + i
         return "arg" + index;
     }
 
@@ -154,6 +154,7 @@ public class AbstractHandler implements HttpHandler {
         return builder.toString();
     }
 
+    //参数名解析完了之后就会吧实际的http请求中的值传到这里，进行转换
     private Object getParamValue(Map<String, String> params, String paramName, Class<?> paramType) {
         String value = params.get(paramName);
         
@@ -200,18 +201,13 @@ public class AbstractHandler implements HttpHandler {
 
     private HttpUrl.Type convertToHttpUrlType(String method) {
         if (method == null) return null;
-        switch (method.toUpperCase()) {
-            case "GET":
-                return HttpUrl.Type.GET;
-            case "POST":
-                return HttpUrl.Type.POST;
-            case "PUT":
-                return HttpUrl.Type.PUT;
-            case "DELETE":
-                return HttpUrl.Type.DELETE;
-            default:
-                return null;
-        }
+        return switch (method.toUpperCase()) {
+            case "GET" -> HttpUrl.Type.GET;
+            case "POST" -> HttpUrl.Type.POST;
+            case "PUT" -> HttpUrl.Type.PUT;
+            case "DELETE" -> HttpUrl.Type.DELETE;
+            default -> null;
+        };
     }
 
     /**
@@ -226,7 +222,7 @@ public class AbstractHandler implements HttpHandler {
     }
 
     private void sendResponse(HttpExchange exchange, int statusCode, String response) throws IOException {
-        byte[] bytes = response.getBytes("UTF-8");
+        byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Content-Type", "text/plain; charset=UTF-8");
         exchange.sendResponseHeaders(statusCode, bytes.length);
         OutputStream os = exchange.getResponseBody();

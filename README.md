@@ -11,6 +11,8 @@
 6. spring-ioc容器进度50%，目前正在尝试模拟spring的三级缓存机制以构建实例化过程
 7. my-lombok大抵是四了，目前我用的jdk版本对于内部api管控十分严格，因此像lombok一样使用TreeMaker是不现实的
 8. IOC容器现在实现了单例缓存版本，现在正在封装java的HttpApi到my-spring-boot中
+9. spring最小框架完成！现在支持IOC容器管理bean,能自动注入依赖，有一个路由器能自动识别Controller的方法
+10. 在实现路由器时需要将Http请求参数解析并传入到Controller层方法的方法参数中，因为要根据不同的Http参数类型（查询参数，路径参数，body请求体）进行适配，代码很繁琐，所以这里用了点AI，其他纯手写
 
 ## 项目简介
 
@@ -77,6 +79,7 @@ video-management/
 - 自动依赖注入（`@Autowired`）
 - Bean 定义和管理（`@Bean`）
 - RESTful 路由映射（`@GetMapping`、`@PostMapping`、`@PutMapping`、`@DeleteMapping`）
+- 请求参数绑定（`@RequestParam`）
 - 内置 HTTP 服务器（基于 JDK HttpServer）
 - 类路径扫描器（`ClassPathBeanDefinitionScanner`）
 
@@ -89,7 +92,7 @@ video-management/
 | `DefaultListableBeanFactory` | 默认 Bean 工厂实现 |
 | `BeanDefinition` | Bean 定义元数据 |
 | `AbstractController` | Controller 总集，管理所有路由 |
-| `AbstractHandler` | HTTP 请求处理器，负责路由分发 |
+| `AbstractHandler` | HTTP 请求处理器，负责路由分发和参数绑定 |
 | `SpringApplication` | 应用启动类 |
 | `ClassPathBeanDefinitionScanner` | 类路径扫描器 |
 
@@ -217,7 +220,8 @@ UserService userService = context.getBean(UserService.class);
 
 1. 使用 `@RequestController` 定义 Controller 和基础路径
 2. 使用 `@GetMapping`、`@PostMapping` 等定义路由
-3. 通过 `SpringApplication.run()` 启动 HTTP 服务器
+3. 使用 `@RequestParam` 绑定请求参数
+4. 通过 `SpringApplication.run()` 启动 HTTP 服务器
 
 ```java
 @RequestController("/api/test")
@@ -229,17 +233,31 @@ public class TestController {
         return "Hello World";
     }
     
+    @GetMapping("/user")
+    public String getUser(@RequestParam("id") int id, @RequestParam("name") String name) {
+        return "User: " + name + ", ID: " + id;
+    }
+    
     @PostMapping("/data")
-    public String postData() {
-        return "Data Posted";
+    public String postData(@RequestParam("value") String value) {
+        return "Data: " + value;
     }
 }
 
 // 启动服务器（默认端口 8080）
 SpringApplication.run(Application.class, args);
 
-// 访问: http://localhost:8080/api/test/hello
+// 访问示例：
+// GET  http://localhost:8080/api/test/hello
+// GET  http://localhost:8080/api/test/user?id=1&name=张三
+// POST http://localhost:8080/api/test/data?value=test
 ```
+
+**支持的参数类型：**
+- 基本类型：`int`, `long`, `double`, `float`, `boolean`, `short`, `byte`
+- 包装类型：`Integer`, `Long`, `Double`, `Float`, `Boolean`, `Short`, `Byte`
+- `String` 类型
+- `HttpExchange` 对象（直接注入）
 
 ## 项目状态
 
@@ -253,6 +271,7 @@ SpringApplication.run(Application.class, args);
 - [x] 自动依赖注入
 - [x] RESTful 路由映射
 - [x] HTTP 服务器集成
+- [x] 请求参数绑定（`@RequestParam`）
 - [ ] 视频管理业务功能开发中
 
 ## 注意事项
@@ -260,10 +279,11 @@ SpringApplication.run(Application.class, args);
 1. `my-lombok` 模块需要特殊的编译器参数才能正常工作
 2. IDE 中可能需要启用注解处理（Annotation Processing）
 3. 建议使用命令行 Maven 进行构建
-4. `my-spring-boot` 模块支持完整的 IOC、依赖注入和 Web 路由功能
+4. `my-spring-boot` 模块支持完整的 IOC、依赖注入、Web 路由和参数绑定功能
 5. 类扫描功能仅支持文件系统下的 class 文件，暂不支持 JAR 包扫描
 6. HTTP 服务器默认监听 8080 端口
 7. 路由匹配采用精确匹配方式
+8. 使用 `@RequestParam` 注解时，需要指定参数名：`@RequestParam("paramName")`
 
 ## 许可证
 
