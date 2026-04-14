@@ -17,6 +17,8 @@ public class AbstractHandler implements HttpHandler {
 
     private AbstractController controller;
 
+    //TODO加入不同的url前缀标识
+
     public AbstractHandler(AbstractController controller){
         this.controller = controller;
     }

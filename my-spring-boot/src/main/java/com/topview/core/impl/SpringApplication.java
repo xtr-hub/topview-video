@@ -34,11 +34,11 @@ public class SpringApplication {
                 if (beanDefinition.getBeanType() == BeanDefinition.BeanType.CONTROLLER) {
                     AbstractController abstractController = beanFactory.getController(beanDefinition);
                     AbstractHandler handler = new AbstractHandler(abstractController);
-                    server.createContext("/", handler);
+                    server.createContext("/", handler);//根路径保证能被截取
                 }
             }
-            
-            server.setExecutor(null);
+
+            server.setExecutor(null);//默认线程池
             server.start();
             
         } catch (IOException e) {
