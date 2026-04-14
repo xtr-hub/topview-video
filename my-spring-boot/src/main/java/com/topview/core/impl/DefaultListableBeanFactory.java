@@ -151,6 +151,8 @@ public class DefaultListableBeanFactory implements BeanFactory {
         putMap(annotatedMethods, urlPre, proxyMethod, DeleteMapping.class, HttpUrl.Type.DELETE);
         putMap(annotatedMethods, urlPre, proxyMethod, GetMapping.class, HttpUrl.Type.GET);
 
+        //创建Controller对象
+        return new AbstractController(controller, proxyMethod, urlPre);
 
     }
 
