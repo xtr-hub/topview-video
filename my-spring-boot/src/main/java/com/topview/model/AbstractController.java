@@ -1,30 +1,36 @@
 package com.topview.model;
 
 import java.lang.reflect.Method;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
+/**
+ * 所用Controller类的总集
+ */
 public class AbstractController {
 
-    private Object controller;
+    private Set<Object> controller;
 
     private Map<HttpUrl, Method> controllerMethod;
-
-    private String url;
 
     public AbstractController() {
     }
 
-    public AbstractController(Object controller, Map<HttpUrl, Method> controllerMethod, String url) {
+    public AbstractController(Set<Object> controller, Map<HttpUrl, Method> controllerMethod) {
         this.controller = controller;
         this.controllerMethod = controllerMethod;
-        this.url = url;
+    }
+
+    public Method getMethod(HttpUrl httpUrl){
+        return controllerMethod.get(httpUrl);
     }
 
     /**
      * 获取
      * @return controller
      */
-    public Object getController() {
+    public Set<Object> getController() {
         return controller;
     }
 
@@ -32,7 +38,7 @@ public class AbstractController {
      * 设置
      * @param controller
      */
-    public void setController(Object controller) {
+    public void setController(Set<Object> controller) {
         this.controller = controller;
     }
 
@@ -52,23 +58,7 @@ public class AbstractController {
         this.controllerMethod = controllerMethod;
     }
 
-    /**
-     * 获取
-     * @return url
-     */
-    public String getUrl() {
-        return url;
-    }
-
-    /**
-     * 设置
-     * @param url
-     */
-    public void setUrl(String url) {
-        this.url = url;
-    }
-
     public String toString() {
-        return "AbstractController{controller = " + controller + ", controllerMethod = " + controllerMethod + ", url = " + url + "}";
+        return "AbstractController{controller = " + controller + ", controllerMethod = " + controllerMethod + "}";
     }
 }

@@ -19,9 +19,12 @@ public class DefaultListableBeanFactory implements BeanFactory {
     private final Map<String, Object> singletonCache = new HashMap<>();
     //创建流程中的bean,防止循环依赖
     private final Set<String> creatingBeans = new HashSet<>();
+    //存Controller的BeanDefinition
+    private final List<BeanDefinition> controllers;
 
-    public DefaultListableBeanFactory(Map<String, BeanDefinition> beanDefinitionMap){
+    public DefaultListableBeanFactory(Map<String, BeanDefinition> beanDefinitionMap, List<BeanDefinition> controllers){
         this.beanDefinitionMap = beanDefinitionMap;
+        this.controllers = controllers;
     }
 
     /**
@@ -124,35 +127,37 @@ public class DefaultListableBeanFactory implements BeanFactory {
     }
 
     /**
-     * 获取Controller类
-     * @param beanDefinition
-     * @return
+     * 获取Controller总集类
      */
     @Override
-    public AbstractController getController(BeanDefinition beanDefinition) {
-        if(beanDefinition == null) {
-            throw new IllegalArgumentException("beanDefinition cannot be null");
-        }
-        if(beanDefinition.getBeanType() != BeanDefinition.BeanType.CONTROLLER)
-            throw new IllegalArgumentException("beanType must be CONTROLLER");
-        //创建bean对象
-        Object controller = getBean(beanDefinition);
-        if(controller == null) return new AbstractController();
+    public AbstractController getController() {
 
-        //获取url前缀
-        String urlPre = beanDefinition.getBeanClass()
-                .getAnnotation(RequestController.class).value()[0];
         Map<HttpUrl, Method> proxyMethod = new HashMap<>();
-        Map<Class<? extends Annotation>, List<Method>> annotatedMethods = beanDefinition.getAnnotatedMethods();
+        Set<Object> controllers = new HashSet<>();
+        for (BeanDefinition beanDefinition : this.controllers) {
+            if(beanDefinition == null) {
+                throw new IllegalArgumentException("beanDefinition cannot be null");
+            }
+            if(beanDefinition.getBeanType() != BeanDefinition.BeanType.CONTROLLER)
+                throw new IllegalArgumentException("beanType must be CONTROLLER");
+            //创建bean对象
+            Object controller = getBean(beanDefinition.getBeanName());//这里根据名字创建
+            if(controller == null) return new AbstractController();
 
-        //加入Map中
-        putMap(annotatedMethods, urlPre, proxyMethod, PostMapping.class, HttpUrl.Type.POST);
-        putMap(annotatedMethods, urlPre, proxyMethod, PutMapping.class, HttpUrl.Type.PUT);
-        putMap(annotatedMethods, urlPre, proxyMethod, DeleteMapping.class, HttpUrl.Type.DELETE);
-        putMap(annotatedMethods, urlPre, proxyMethod, GetMapping.class, HttpUrl.Type.GET);
+            //获取url前缀
+            String urlPre = beanDefinition.getBeanClass()
+                    .getAnnotation(RequestController.class).value()[0];
+            Map<Class<? extends Annotation>, List<Method>> annotatedMethods = beanDefinition.getAnnotatedMethods();
+
+            //加入Map中
+            putMap(annotatedMethods, urlPre, proxyMethod, PostMapping.class, HttpUrl.Type.POST);
+            putMap(annotatedMethods, urlPre, proxyMethod, PutMapping.class, HttpUrl.Type.PUT);
+            putMap(annotatedMethods, urlPre, proxyMethod, DeleteMapping.class, HttpUrl.Type.DELETE);
+            putMap(annotatedMethods, urlPre, proxyMethod, GetMapping.class, HttpUrl.Type.GET);
+        }
 
         //创建Controller对象
-        return new AbstractController(controller, proxyMethod, urlPre);
+        return new AbstractController(controllers, proxyMethod);
 
     }
 
@@ -183,5 +188,9 @@ public class DefaultListableBeanFactory implements BeanFactory {
 
     public Map<String, BeanDefinition> getBeanDefinitionMap() {
         return this.beanDefinitionMap;
+    }
+
+    public List<BeanDefinition> getControllers() {
+        return controllers;
     }
 }

@@ -32,7 +32,7 @@ public class SpringApplication {
                 BeanDefinition beanDefinition = entry.getValue();
                 
                 if (beanDefinition.getBeanType() == BeanDefinition.BeanType.CONTROLLER) {
-                    AbstractController abstractController = beanFactory.getController(beanDefinition);
+                    AbstractController abstractController = beanFactory.getController();
                     AbstractHandler handler = new AbstractHandler(abstractController);
                     server.createContext("/", handler);//根路径保证能被截取
                 }

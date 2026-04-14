@@ -4,6 +4,7 @@ import com.topview.annotation.Component;
 import com.topview.model.BeanDefinition;
 import com.topview.util.FileUtil;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,10 +24,11 @@ public class ClassPathBeanDefinitionScanner {
         
         List<Class<?>> allClass = FileUtil.getAllClass(clazz);
         if(allClass == null || allClass.isEmpty()) {
-            return new DefaultListableBeanFactory(new HashMap<>());
+            return new DefaultListableBeanFactory(new HashMap<>(), new ArrayList<>());
         }
         
         Map<String, BeanDefinition> map = new HashMap<>();
+        List<BeanDefinition> controllers = new ArrayList<>();
         for (Class<?> aClass : allClass) {
             if(aClass == null) continue;
             
@@ -38,12 +40,14 @@ public class ClassPathBeanDefinitionScanner {
                 String beanName = beanDefinition.getBeanName();
                 if(beanName != null && !beanName.isEmpty()) {
                     map.put(beanName, beanDefinition);
+                    if(beanDefinition.getBeanType().equals(BeanDefinition.BeanType.CONTROLLER))
+                        controllers.add(beanDefinition);
                 }
             } catch (Exception e) {
                 System.err.println("Failed to create BeanDefinition for: " + aClass.getName() + ", error: " + e.getMessage());
             }
         }
-        return new DefaultListableBeanFactory(map);
+        return new DefaultListableBeanFactory(map, controllers);
     }
 
     public static void main(String[] args) {
