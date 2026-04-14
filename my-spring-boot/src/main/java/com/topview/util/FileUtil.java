@@ -13,15 +13,28 @@ public class FileUtil {
      * @return 该包下所有类的Class对象列表
      */
     public static List<Class<?>> getAllClass(Class<?> clazz){
-        String packageName = clazz.getPackage().getName();
+        if(clazz == null) {
+            return new ArrayList<>();
+        }
+        
+        Package pkg = clazz.getPackage();
+        if(pkg == null) {
+            return new ArrayList<>();
+        }
+        
+        String packageName = pkg.getName();
         String packagePath = packageName.replace(".", "/");
         ClassLoader classLoader = clazz.getClassLoader();
+        if(classLoader == null) {
+            return new ArrayList<>();
+        }
+        
         List<Class<?>> classList = new ArrayList<>();
         try {
             Enumeration<URL> resources = classLoader.getResources(packagePath);
             while(resources.hasMoreElements()){
                 URL url = resources.nextElement();
-                if("file".equals(url.getProtocol())){
+                if(url != null && "file".equals(url.getProtocol())){
                     File directory = new File(url.getPath());
                     scanDirectory(directory, packageName, classList);
                 }

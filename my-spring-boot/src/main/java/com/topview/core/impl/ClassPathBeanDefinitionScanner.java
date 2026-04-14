@@ -17,13 +17,31 @@ public class ClassPathBeanDefinitionScanner {
      * 扫描指定class文件所在所有java文件获取有注解的bean容器管理部分
      */
     public static DefaultListableBeanFactory scanBean(Class<?> clazz){
+        if(clazz == null) {
+            throw new IllegalArgumentException("clazz cannot be null");
+        }
+        
         List<Class<?>> allClass = FileUtil.getAllClass(clazz);
+        if(allClass == null || allClass.isEmpty()) {
+            return new DefaultListableBeanFactory(new HashMap<>());
+        }
+        
         Map<String, BeanDefinition> map = new HashMap<>();
         for (Class<?> aClass : allClass) {
+            if(aClass == null) continue;
+            
             //如果没有Component注释就跳过
             if(!aClass.isAnnotationPresent(Component.class)) continue;
-            BeanDefinition beanDefinition = new BeanDefinition(aClass);
-            map.put(beanDefinition.getBeanName(), beanDefinition);
+            
+            try {
+                BeanDefinition beanDefinition = new BeanDefinition(aClass);
+                String beanName = beanDefinition.getBeanName();
+                if(beanName != null && !beanName.isEmpty()) {
+                    map.put(beanName, beanDefinition);
+                }
+            } catch (Exception e) {
+                System.err.println("Failed to create BeanDefinition for: " + aClass.getName() + ", error: " + e.getMessage());
+            }
         }
         return new DefaultListableBeanFactory(map);
     }

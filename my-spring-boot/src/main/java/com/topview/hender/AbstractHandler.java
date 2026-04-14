@@ -2,14 +2,15 @@ package com.topview.hender;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
+import com.topview.model.AbstractController;
 
 import java.io.IOException;
 
 public class AbstractHandler implements HttpHandler {
 
-    private Object controller;
+    private AbstractController controller;
 
-    public AbstractHandler(Object controller){
+    public AbstractHandler(AbstractController controller){
         this.controller = controller;
     }
     @Override

@@ -1,52 +1,27 @@
 package com.topview.model;
 
 import com.topview.annotation.Autowired;
-import com.topview.annotation.Bean;
 import com.topview.annotation.RequestController;
 import com.topview.annotation.Service;
 
+import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 public class BeanDefinition {
     private Class<?> beanClass;
     private String beanName;
     private List<Field> autowiredFields;
-    private List<Method> methods;
-    private BeanType beantype;
+    private Map<Class<? extends Annotation>, List<Method>> annotatedMethods;
+    private BeanType beanType;
 
-    public BeanDefinition(Class<?> beanClass, String beanName, List<Field> autowiredFields, List<Method> methods, BeanType beantype) {
+    public BeanDefinition(Class<?> beanClass, String beanName, List<Field> autowiredFields, Map<Class<? extends Annotation>, List<Method>> annotatedMethods, BeanType beanType) {
         this.beanClass = beanClass;
         this.beanName = beanName;
         this.autowiredFields = autowiredFields;
-        this.methods = methods;
-        this.beantype = beantype;
-    }
-
-    /**
-     * 获取
-     * @return beantype
-     */
-    public BeanType getBeantype() {
-        return beantype;
-    }
-
-    /**
-     * 设置
-     * @param beantype
-     */
-    public void setBeantype(BeanType beantype) {
-        this.beantype = beantype;
-    }
-
-    public enum BeanType{
-        JAVA_BEAN,
-        CONTROLLER,
-        SERVER,
-        MAPPER
-        ;
+        this.annotatedMethods = annotatedMethods;
+        this.beanType = beanType;
     }
 
     public BeanDefinition(Class<?> beanClass) {
@@ -56,11 +31,28 @@ public class BeanDefinition {
     public BeanDefinition() {
     }
 
-    public BeanDefinition(Class<?> beanClass, String beanName, List<Field> autowiredFields, List<Method> methods) {
+    public BeanDefinition(Class<?> beanClass, String beanName, List<Field> autowiredFields) {
         this.beanClass = beanClass;
         this.beanName = beanName;
         this.autowiredFields = autowiredFields;
-        this.methods = methods;
+    }
+
+    /**
+     * 获取
+     *
+     * @return beanType
+     */
+    public BeanType getBeanType() {
+        return beanType;
+    }
+
+    /**
+     * 设置
+     *
+     * @param beanType
+     */
+    public void setBeanType(BeanType beanType) {
+        this.beanType = beanType;
     }
 
     public Class<?> getBeanClass() {
@@ -72,18 +64,22 @@ public class BeanDefinition {
     }
 
     public void init(Class<?> beanClass) {
+        if (beanClass == null) {
+            throw new IllegalArgumentException("beanClass cannot be null");
+        }
+
         this.beanClass = beanClass;
         this.beanName = beanClass.getSimpleName();
-            
-        // 判断 Bean 类型
+
+        //判断 Bean 类型
         if (beanClass.getAnnotation(RequestController.class) != null) {
-            this.beantype = BeanType.CONTROLLER;
+            this.beanType = BeanType.CONTROLLER;
         } else if (beanClass.getAnnotation(Service.class) != null) {
-            this.beantype = BeanType.SERVER;
+            this.beanType = BeanType.SERVER;
         } else {
-            this.beantype = BeanType.JAVA_BEAN;
+            this.beanType = BeanType.JAVA_BEAN;
         }
-            
+
         List<Field> autowiredFields = new ArrayList<>();
         Field[] declaredFields = beanClass.getDeclaredFields();
         for (Field declaredField : declaredFields) {
@@ -93,30 +89,65 @@ public class BeanDefinition {
             }
         }
         this.autowiredFields = autowiredFields;
-        Method[] methodArray = beanClass.getMethods();
-        List<Method> methods = new ArrayList<>();
-        for (Method method : methodArray) {
-            if (method.getAnnotation(Bean.class) != null) {
-                methods.add(method);
+
+        //初始化注解方法映射表
+        this.annotatedMethods = new HashMap<>();
+        Method[] allMethods = beanClass.getMethods();
+        for (Method method : allMethods) {
+            //获取方法上的所有注解
+            Annotation[] annotations = method.getAnnotations();
+            for (Annotation annotation : annotations) {
+                Class<? extends Annotation> annotationType = annotation.annotationType();
+
+                //将方法加入对应注解的列表中
+                annotatedMethods.computeIfAbsent(annotationType, k -> new ArrayList<>()).add(method);
             }
         }
-        this.methods = methods;
     }
 
     public List<Field> getAutowiredFields() {
-        return this.autowiredFields;
+        return this.autowiredFields != null ? this.autowiredFields : new ArrayList<>();
     }
 
     public void setAutowiredFields(List<Field> autowiredFields) {
         this.autowiredFields = autowiredFields;
     }
 
-    public List<Method> getMethods() {
-        return this.methods;
+    /**
+     * 获取带有指定注解的所有方法
+     *
+     * @param annotationType 注解类型
+     * @return 方法列表，如果没有则返回空列表
+     */
+    public List<Method> getMethodsByAnnotation(Class<? extends Annotation> annotationType) {
+        if (annotationType == null || annotatedMethods == null) {
+            return new ArrayList<>();
+        }
+        List<Method> methods = annotatedMethods.get(annotationType);
+        return methods != null ? methods : new ArrayList<>();
     }
 
-    public void setMethods(List<Method> methods) {
-        this.methods = methods;
+    /**
+     * 获取所有注解方法映射表
+     *
+     * @return 不可修改的映射表副本
+     */
+    public Map<Class<? extends Annotation>, List<Method>> getAnnotatedMethods() {
+        return Collections.unmodifiableMap(annotatedMethods != null ? annotatedMethods : new HashMap<>());
+    }
+
+    /**
+     * 检查是否包含指定注解的方法
+     *
+     * @param annotationType 注解类型
+     * @return 是否包含
+     */
+    public boolean hasAnnotatedMethods(Class<? extends Annotation> annotationType) {
+        if (annotationType == null || annotatedMethods == null) {
+            return false;
+        }
+        List<Method> methods = annotatedMethods.get(annotationType);
+        return methods != null && !methods.isEmpty();
     }
 
     public String getBeanName() {
@@ -128,6 +159,15 @@ public class BeanDefinition {
     }
 
     public String toString() {
-        return "BeanDefinition{beanClass = " + beanClass + ", beanName = " + beanName + ", beanType = " + beantype + ", autowiredFields = " + autowiredFields.size() + ", methods = " + methods + "}";
+        int autowiredFieldsSize = autowiredFields != null ? autowiredFields.size() : 0;
+        int annotatedMethodsCount = annotatedMethods != null ? annotatedMethods.values().stream().mapToInt(List::size).sum() : 0;
+        return "BeanDefinition{beanClass = " + beanClass + ", beanName = " + beanName + ", beanType = " + beanType + ", autowiredFields = " + autowiredFieldsSize + ", annotatedMethods = " + annotatedMethodsCount + "}";
+    }
+
+    public enum BeanType {
+        JAVA_BEAN,
+        CONTROLLER,
+        SERVER,
+        MAPPER;
     }
 }

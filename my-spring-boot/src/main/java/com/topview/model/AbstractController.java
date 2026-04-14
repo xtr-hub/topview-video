@@ -1,12 +1,14 @@
 package com.topview.model;
 
+import java.lang.reflect.Method;
+import java.util.Map;
+
 public class AbstractController {
 
-    public AbstractController(BeanDefinition beanDefinition) {
-        init(beanDefinition);
-    }
+    private Object controller;
 
-    private void init(BeanDefinition beanDefinition) {
+    private Map<HttpUrl, Method> controllerMethod;
 
-    }
+
+
 }
