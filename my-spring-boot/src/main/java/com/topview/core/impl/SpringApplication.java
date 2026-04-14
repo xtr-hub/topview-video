@@ -1,16 +1,49 @@
 package com.topview.core.impl;
 
-import com.topview.core.ApplicationContext;
+import com.sun.net.httpserver.HttpServer;
+import com.topview.hender.AbstractHandler;
+import com.topview.model.AbstractController;
+import com.topview.model.BeanDefinition;
 
-/**
- * 启动类
- */
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.util.Map;
+
 public class SpringApplication {
 
     public static void run(Class<?> clazz, String[] args){
-        //创建上下文管理器,同时注册Bean
-        ApplicationContext applicationContext = new AnnotationConfigApplicationContext(clazz);
+        AnnotationConfigApplicationContext applicationContext = new AnnotationConfigApplicationContext(clazz);
+        DefaultListableBeanFactory beanFactory = (DefaultListableBeanFactory) applicationContext.getBeanFactory();
+        
+        if (beanFactory == null) {
+            return;
+        }
+        
+        startHttpServer(beanFactory);
+    }
 
+    //启动服务器
+    private static void startHttpServer(DefaultListableBeanFactory beanFactory) {
+        try {
+            HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
+            Map<String, BeanDefinition> beanDefinitions = beanFactory.getBeanDefinitionMap();
+            
+            for (Map.Entry<String, BeanDefinition> entry : beanDefinitions.entrySet()) {
+                BeanDefinition beanDefinition = entry.getValue();
+                
+                if (beanDefinition.getBeanType() == BeanDefinition.BeanType.CONTROLLER) {
+                    AbstractController abstractController = beanFactory.getController(beanDefinition);
+                    AbstractHandler handler = new AbstractHandler(abstractController);
+                    server.createContext("/", handler);
+                }
+            }
+            
+            server.setExecutor(null);
+            server.start();
+            
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
     }
 
 }

@@ -34,6 +34,9 @@ public class AnnotationConfigApplicationContext implements ApplicationContext {
     public <T> T getBean(Class<T> type) {
         return beanFactory.getBean(type);
     }
-
+    
+    public BeanFactory getBeanFactory() {
+        return beanFactory;
+    }
 
 }

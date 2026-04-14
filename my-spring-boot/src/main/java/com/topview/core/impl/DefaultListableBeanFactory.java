@@ -176,4 +176,12 @@ public class DefaultListableBeanFactory implements BeanFactory {
             }
         }
     }
+
+    public String toString() {
+        return "DefaultListableBeanFactory{beanDefinitionMap = " + beanDefinitionMap + ", singletonCache = " + singletonCache + ", creatingBeans = " + creatingBeans + "}";
+    }
+
+    public Map<String, BeanDefinition> getBeanDefinitionMap() {
+        return this.beanDefinitionMap;
+    }
 }
