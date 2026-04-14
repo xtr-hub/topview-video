@@ -15,20 +15,42 @@ public class AbstractController {
 
     private Map<HttpUrl, String> methodToControllerName;//映射表存Method与Controller的关系
 
+    private Map<HttpUrl, String> urlPatternMap;//存储URL模式，用于路径参数匹配
+
     public AbstractController() {
         this.controller = new HashMap<>();
         this.controllerMethod = new HashMap<>();
         this.methodToControllerName = new HashMap<>();
+        this.urlPatternMap = new HashMap<>();
     }
 
     public AbstractController(Map<String, Object> controller, Map<HttpUrl, Method> controllerMethod) {
         this.controller = controller;
         this.controllerMethod = controllerMethod;
         this.methodToControllerName = new HashMap<>();
+        this.urlPatternMap = new HashMap<>();
     }
 
     public Method getMethod(HttpUrl httpUrl) {
-        return controllerMethod.get(httpUrl);
+        Method exactMatch = controllerMethod.get(httpUrl);
+        if (exactMatch != null) {
+            return exactMatch;
+        }
+        
+        for (Map.Entry<HttpUrl, String> entry : urlPatternMap.entrySet()) {
+            String pattern = entry.getValue();
+            HttpUrl patternUrl = entry.getKey();
+            
+            if (patternUrl.getType() != httpUrl.getType()) {
+                continue;
+            }
+            
+            if (matchPathPattern(pattern, httpUrl.getUrl())) {
+                return controllerMethod.get(patternUrl);
+            }
+        }
+        
+        return null;
     }
 
     public void putController(String name, Object controller) {
@@ -50,6 +72,39 @@ public class AbstractController {
     public void putMethod(HttpUrl url, Method method, String controllerName) {
         this.controllerMethod.put(url, method);
         this.methodToControllerName.put(url, controllerName);
+        this.urlPatternMap.put(url, url.getUrl());
+    }
+
+    private boolean matchPathPattern(String pattern, String path) {
+        if (pattern == null || path == null) {
+            return false;
+        }
+        
+        if (!pattern.contains("{")) {
+            return pattern.equals(path);
+        }
+        
+        String[] patternParts = pattern.split("/");
+        String[] pathParts = path.split("/");
+        
+        if (patternParts.length != pathParts.length) {
+            return false;
+        }
+        
+        for (int i = 0; i < patternParts.length; i++) {
+            if (patternParts[i].startsWith("{") && patternParts[i].endsWith("}")) {
+                continue;
+            }
+            if (!patternParts[i].equals(pathParts[i])) {
+                return false;
+            }
+        }
+        
+        return true;
+    }
+
+    public String getUrlPattern(HttpUrl url) {
+        return urlPatternMap.get(url);
     }
 
     public String getControllerName(HttpUrl url) {

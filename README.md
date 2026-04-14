@@ -12,7 +12,7 @@
 7. my-lombok大抵是四了，目前我用的jdk版本对于内部api管控十分严格，因此像lombok一样使用TreeMaker是不现实的
 8. IOC容器现在实现了单例缓存版本，现在正在封装java的HttpApi到my-spring-boot中
 9. spring最小框架完成！现在支持IOC容器管理bean,能自动注入依赖，有一个路由器能自动识别Controller的方法
-10. 在实现路由器时需要将Http请求参数解析并传入到Controller层方法的方法参数中，因为要根据不同的Http参数类型（查询参数，路径参数，body请求体）进行适配，代码很繁琐，所以这里用了点AI，其他纯手写
+10. 在实现路由器时需要将Http请求参数解析并传入到Controller层方法的方法参数中，因为要根据不同的Http参数类型（查询参数，路径参数，body请求体）进行适配并且要将字符串参数转为指定类型，代码很繁琐，所以在AbstractHandler类中用了点AI，其他纯手写
 
 ## 项目简介
 

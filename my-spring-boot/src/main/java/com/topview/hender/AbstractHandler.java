@@ -42,17 +42,20 @@ public class AbstractHandler implements HttpHandler {
             return;
         }
 
-        Method targetMethod = controller.getMethod(new HttpUrl(path, type));
+        HttpUrl requestUrl = new HttpUrl(path, type);
+        Method targetMethod = controller.getMethod(requestUrl);
 
         if (targetMethod == null) {
             sendResponse(exchange, 404, "Not Found");
             return;
         }
 
-        Object[] args = getArgs(exchange, targetMethod, type);
+        HttpUrl matchedUrl = findMatchedUrl(requestUrl);
+        Map<String, String> pathParams = extractPathParams(path, matchedUrl);
+        Object[] args = getArgs(exchange, targetMethod, type, pathParams);
 
         try {
-            String controllerName = controller.getControllerName(new HttpUrl(path, type));
+            String controllerName = controller.getControllerName(matchedUrl);
             Object targetController = controller.getController(controllerName);
             Object result = targetMethod.invoke(targetController, args);
             String response = result != null ? result.toString() : "";
@@ -62,9 +65,42 @@ public class AbstractHandler implements HttpHandler {
         }
     }
 
+    private HttpUrl findMatchedUrl(HttpUrl requestUrl) {
+        Method method = controller.getMethod(requestUrl);
+        if (method != null) {
+            for (Map.Entry<HttpUrl, Method> entry : controller.getControllerMethod().entrySet()) {
+                if (entry.getValue() == method) {
+                    return entry.getKey();
+                }
+            }
+        }
+        return requestUrl;
+    }
+
+    private Map<String, String> extractPathParams(String actualPath, HttpUrl requestUrl) {
+        Map<String, String> pathParams = new HashMap<>();
+        String pattern = controller.getUrlPattern(requestUrl);
+        
+        if (pattern == null || !pattern.contains("{")) {
+            return pathParams;
+        }
+        
+        String[] patternParts = pattern.split("/");
+        String[] actualParts = actualPath.split("/");
+        
+        for (int i = 0; i < patternParts.length && i < actualParts.length; i++) {
+            if (patternParts[i].startsWith("{") && patternParts[i].endsWith("}")) {
+                String paramName = patternParts[i].substring(1, patternParts[i].length() - 1);
+                pathParams.put(paramName, actualParts[i]);
+            }
+        }
+        
+        return pathParams;
+    }
+
     //参数注入，思路是先从url或者body中获取以参数名为主键，以String值为v的map集合，然后遍历方法参数逐个注入，
     //目前只支持基本类型，如果有复杂的类型需要传，那么请使用httpExchange作为参数
-    private Object[] getArgs(HttpExchange exchange, Method targetMethod, HttpUrl.Type type) {
+    private Object[] getArgs(HttpExchange exchange, Method targetMethod, HttpUrl.Type type, Map<String, String> pathParams) {
         Class<?>[] paramTypes = targetMethod.getParameterTypes();
         if (paramTypes.length == 0) {
             return new Object[0];
@@ -90,6 +126,10 @@ public class AbstractHandler implements HttpHandler {
             default -> params = new HashMap<>();
         }
         
+        if (pathParams != null && !pathParams.isEmpty()) {
+            params.putAll(pathParams);
+        }
+        
         Parameter[] parameters = targetMethod.getParameters();
         for (int i = 0; i < paramTypes.length; i++) {
             Class<?> paramType = paramTypes[i];
@@ -106,9 +146,16 @@ public class AbstractHandler implements HttpHandler {
 
     private String getParamName(Parameter parameter, int index) {
         if (parameter.isAnnotationPresent(RequestParam.class)) {
-            //从注解获得参数名
             RequestParam requestParam = parameter.getAnnotation(RequestParam.class);
             String value = requestParam.value();
+            if (!value.isEmpty()) {
+                return value;
+            }
+        }
+        
+        if (parameter.isAnnotationPresent(com.topview.annotation.PathVariable.class)) {
+            com.topview.annotation.PathVariable pathVariable = parameter.getAnnotation(com.topview.annotation.PathVariable.class);
+            String value = pathVariable.value();
             if (!value.isEmpty()) {
                 return value;
             }
@@ -117,7 +164,7 @@ public class AbstractHandler implements HttpHandler {
         if (parameter.isNamePresent()) {
             return parameter.getName();
         }
-        //默认参数名是args + i
+        
         return "arg" + index;
     }
 
