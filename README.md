@@ -18,6 +18,38 @@
 
 本项目是一个多模块的 Java Web 应用，包含自研的 Lombok 风格注解处理器、轻量级数据库 ORM 框架以及自研的 Spring 风格 IOC 容器。
 
+## 建表语句
+```sql
+create database video_management;
+create table user(
+    id bigint unsigned primary key AUTO_INCREMENT,
+    username varchar(50) not null unique ,
+    password varchar(100) comment "密码哈希",
+    phone varchar(18) not null unique ,
+    image varchar(255) comment "用户头像url",
+    role tinyint unsigned default 0 comment "0-普通用户 1-管理员",
+    create_time timestamp default current_timestamp,
+    update_time timestamp default current_timestamp on update current_timestamp
+);
+create table video(
+    id bigint unsigned primary key AUTO_INCREMENT,
+    video varchar(2048) unique,
+    video_cover varchar(2048) comment "视频封面",
+    user_id bigint unsigned not null,
+    video_name varchar(255) not null,
+    video_duration int unsigned not null default 0,
+    liked_count bigint unsigned default 0,
+    comments_count bigint unsigned default 0,
+    status tinyint unsigned default 0 comment "0-审核中，1-已发布，2-已下架",
+    play_count bigint unsigned default 0,
+    collection_count bigint unsigned default 0,
+    forward_count bigint unsigned default 0,
+    video_size bigint unsigned not null default 0 comment "视频大小，单位为字节",
+    create_time timestamp default current_timestamp,
+    update_time timestamp default current_timestamp on update current_timestamp
+);
+```
+
 ## 模块结构
 
 ```
