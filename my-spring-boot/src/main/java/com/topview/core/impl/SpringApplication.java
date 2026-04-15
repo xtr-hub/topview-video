@@ -32,18 +32,23 @@ public class SpringApplication {
         try {
             HttpServer server = HttpServer.create(new InetSocketAddress(8086), 0);
             Map<String, BeanDefinition> beanDefinitions = beanFactory.getBeanDefinitionMap();
-            
-            for (Map.Entry<String, BeanDefinition> entry : beanDefinitions.entrySet()) {
-                BeanDefinition beanDefinition = entry.getValue();
-                
-                if (beanDefinition.getBeanType() == BeanDefinition.BeanType.CONTROLLER) {
-                    AbstractController abstractController = beanFactory.getController();
-                    AbstractHandler handler = new AbstractHandler(abstractController);
-                    server.createContext("/", handler).getFilters().addAll(filters);//根路径保证能被截取
+
+            boolean hasController = false;
+            for (Map.Entry<String, BeanDefinition> entry : beanFactory.getBeanDefinitionMap().entrySet()) {
+                if (entry.getValue().getBeanType() == BeanDefinition.BeanType.CONTROLLER) {
+                    hasController = true;
+                    break;
                 }
             }
 
-            server.setExecutor(null);//默认线程池
+            //如果有Controller,就会注册Handler
+            if (hasController) {
+                AbstractController abstractController = beanFactory.getController();
+                AbstractHandler handler = new AbstractHandler(abstractController);
+                server.createContext("/", handler).getFilters().addAll(filters);
+            }
+
+            server.setExecutor(null);
             server.start();
             
         } catch (IOException e) {

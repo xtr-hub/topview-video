@@ -28,7 +28,7 @@ public class DefaultListableBeanFactory implements BeanFactory {
     }
 
     /**
-     * 根据名字获取bean,这个不用遍历效率更高
+     * 根据名字获取bean,这个不用遍历效率更高,但是代价是不能注入接口
      */
     public Object getBean(String name){
         if(name == null || name.isEmpty()) {
@@ -93,7 +93,7 @@ public class DefaultListableBeanFactory implements BeanFactory {
         if (fieldClazz == null || fieldClazz.isEmpty()) return true;
         for (Field field : fieldClazz) {
             //注意，field.getName()返回的是字段变量名而非类型名称
-            Object dependency = getBean(field.getType().getSimpleName());//递归点
+            Object dependency = getBean(field.getType());//递归点
             if(dependency != null){
                 field.setAccessible(true);
                 try {
@@ -118,6 +118,7 @@ public class DefaultListableBeanFactory implements BeanFactory {
         for (Map.Entry<String, BeanDefinition> entry : beanDefinitionMap.entrySet()) {
             BeanDefinition beanDefinition = entry.getValue();
             if(beanDefinition != null && beanDefinition.getBeanClass() != null) {
+                //这里的isAssignableFrom会看是不是实现类，然后返回实现类
                 if(type.isAssignableFrom(beanDefinition.getBeanClass())) {
                     return type.cast(getBean(entry.getKey()));
                 }
