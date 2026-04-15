@@ -101,6 +101,8 @@ public class DefaultListableBeanFactory implements BeanFactory {
                 } catch (IllegalAccessException e) {
                     throw new RuntimeException(e);
                 }
+            }else{
+                System.err.println(object.getClass().getSimpleName() + "的某个依赖没有成功注入");
             }
         }
         return true;
