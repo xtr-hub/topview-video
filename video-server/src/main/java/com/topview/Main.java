@@ -1,7 +1,7 @@
 package com.topview;
 
 import com.topview.core.impl.SpringApplication;
-import com.topview.utils.JsonUtil;
+import com.topview.util.JsonUtil;
 
 import java.util.logging.Logger;
 
@@ -11,6 +11,6 @@ public class Main {
     private static final Logger logger = Logger.getLogger(JsonUtil.class.getName());
 
     public static void main(String[] args) {
-        SpringApplication.run(Main.class, args);
+        SpringApplication.run(Main.class, args, null);
     }
 }

@@ -1,4 +1,4 @@
-package com.topview.utils;
+package com.topview.util;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;

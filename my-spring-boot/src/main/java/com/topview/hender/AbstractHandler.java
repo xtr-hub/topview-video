@@ -5,6 +5,7 @@ import com.sun.net.httpserver.HttpHandler;
 import com.topview.annotation.RequestParam;
 import com.topview.model.AbstractController;
 import com.topview.model.HttpUrl;
+import com.topview.util.JsonUtil;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -38,7 +39,7 @@ public class AbstractHandler implements HttpHandler {
 
         HttpUrl.Type type = convertToHttpUrlType(requestMethod);
         if (type == null) {
-            sendResponse(exchange, 405, "Method Not Allowed");
+            sendResponse(exchange, 405, "Method Not Allowed", "text/plain");
             return;
         }
 
@@ -46,7 +47,7 @@ public class AbstractHandler implements HttpHandler {
         Method targetMethod = controller.getMethod(requestUrl);
 
         if (targetMethod == null) {
-            sendResponse(exchange, 404, "Not Found");
+            sendResponse(exchange, 404, "Not Found", "text/plain");
             return;
         }
 
@@ -58,10 +59,10 @@ public class AbstractHandler implements HttpHandler {
             String controllerName = controller.getControllerName(matchedUrl);
             Object targetController = controller.getController(controllerName);
             Object result = targetMethod.invoke(targetController, args);
-            String response = result != null ? result.toString() : "";
-            sendResponse(exchange, 200, response);
+            String response = JsonUtil.toJson(result);
+            sendResponse(exchange, 200, response, "application/json");
         } catch (Exception e) {
-            sendResponse(exchange, 500, "Internal Server Error");
+            sendResponse(exchange, 500, "Internal Server Error", "text/plain");
         }
     }
 
@@ -80,21 +81,21 @@ public class AbstractHandler implements HttpHandler {
     private Map<String, String> extractPathParams(String actualPath, HttpUrl requestUrl) {
         Map<String, String> pathParams = new HashMap<>();
         String pattern = controller.getUrlPattern(requestUrl);
-        
+
         if (pattern == null || !pattern.contains("{")) {
             return pathParams;
         }
-        
+
         String[] patternParts = pattern.split("/");
         String[] actualParts = actualPath.split("/");
-        
+
         for (int i = 0; i < patternParts.length && i < actualParts.length; i++) {
             if (patternParts[i].startsWith("{") && patternParts[i].endsWith("}")) {
                 String paramName = patternParts[i].substring(1, patternParts[i].length() - 1);
                 pathParams.put(paramName, actualParts[i]);
             }
         }
-        
+
         return pathParams;
     }
 
@@ -107,7 +108,7 @@ public class AbstractHandler implements HttpHandler {
         }
 
         Object[] args = new Object[paramTypes.length];
-        
+
         Map<String, String> params;
         switch (type) {
             case GET -> {
@@ -117,7 +118,7 @@ public class AbstractHandler implements HttpHandler {
             case POST, PUT -> {
                 try {
                     String body = readRequestBody(exchange);
-                    params = parseQueryString(body);
+                    params = parseJsonBody(body);
                 } catch (Exception e) {
                     e.printStackTrace();
                     params = new HashMap<>();
@@ -125,11 +126,11 @@ public class AbstractHandler implements HttpHandler {
             }
             default -> params = new HashMap<>();
         }
-        
+
         if (pathParams != null && !pathParams.isEmpty()) {
             params.putAll(pathParams);
         }
-        
+
         Parameter[] parameters = targetMethod.getParameters();
         for (int i = 0; i < paramTypes.length; i++) {
             Class<?> paramType = paramTypes[i];
@@ -140,7 +141,7 @@ public class AbstractHandler implements HttpHandler {
                 args[i] = getParamValue(params, paramName, paramType);
             }
         }
-        
+
         return args;
     }
 
@@ -152,7 +153,7 @@ public class AbstractHandler implements HttpHandler {
                 return value;
             }
         }
-        
+
         if (parameter.isAnnotationPresent(com.topview.annotation.PathVariable.class)) {
             com.topview.annotation.PathVariable pathVariable = parameter.getAnnotation(com.topview.annotation.PathVariable.class);
             String value = pathVariable.value();
@@ -160,12 +161,32 @@ public class AbstractHandler implements HttpHandler {
                 return value;
             }
         }
-        
+
         if (parameter.isNamePresent()) {
             return parameter.getName();
         }
-        
+
         return "arg" + index;
+    }
+
+    private Map<String, String> parseJsonBody(String jsonBody) {
+        Map<String, String> params = new HashMap<>();
+        if (jsonBody == null || jsonBody.isEmpty()) {
+            return params;
+        }
+
+        try {
+            Map<String, Object> map = JsonUtil.convert(jsonBody, Map.class);
+            if (map != null) {
+                for (Map.Entry<String, Object> entry : map.entrySet()) {
+                    params.put(entry.getKey(), entry.getValue() != null ? entry.getValue().toString() : null);
+                }
+            }
+        } catch (Exception e) {
+            params = parseQueryString(jsonBody);
+        }
+
+        return params;
     }
 
     private Map<String, String> parseQueryString(String query) {
@@ -173,7 +194,7 @@ public class AbstractHandler implements HttpHandler {
         if (query == null || query.isEmpty()) {
             return params;
         }
-        
+
         String[] pairs = query.split("&");
         for (String pair : pairs) {
             String[] keyValue = pair.split("=", 2);
@@ -204,11 +225,11 @@ public class AbstractHandler implements HttpHandler {
     //参数名解析完了之后就会吧实际的http请求中的值传到这里，进行转换
     private Object getParamValue(Map<String, String> params, String paramName, Class<?> paramType) {
         String value = params.get(paramName);
-        
+
         if (value == null) {
             return getDefaultValue(paramType);
         }
-        
+
         try {
             if (paramType == String.class) {
                 return value;
@@ -230,7 +251,7 @@ public class AbstractHandler implements HttpHandler {
         } catch (NumberFormatException e) {
             return getDefaultValue(paramType);
         }
-        
+
         return null;
     }
 
@@ -268,9 +289,9 @@ public class AbstractHandler implements HttpHandler {
         return pattern.equals(path);
     }
 
-    private void sendResponse(HttpExchange exchange, int statusCode, String response) throws IOException {
-        byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
-        exchange.getResponseHeaders().set("Content-Type", "text/plain; charset=UTF-8");
+    private void sendResponse(HttpExchange exchange, int statusCode, String response, String contentType) throws IOException {
+        byte[] bytes = response != null ? response.getBytes(StandardCharsets.UTF_8) : new byte[0];
+        exchange.getResponseHeaders().set("Content-Type", contentType + "; charset=UTF-8");
         exchange.sendResponseHeaders(statusCode, bytes.length);
         OutputStream os = exchange.getResponseBody();
         os.write(bytes);
