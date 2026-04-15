@@ -141,7 +141,7 @@ public class DefaultListableBeanFactory implements BeanFactory {
             if(beanDefinition.getBeanType() != BeanDefinition.BeanType.CONTROLLER)
                 throw new IllegalArgumentException("beanType must be CONTROLLER");
             
-            Object controller = getBean(beanDefinition.getBeanName());
+            Object controller = getBean(beanDefinition.getBeanClass());
             if(controller == null) continue;
             
             abstractController.putController(beanDefinition.getBeanName(), controller);

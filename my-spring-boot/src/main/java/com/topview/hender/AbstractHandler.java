@@ -58,7 +58,12 @@ public class AbstractHandler implements HttpHandler {
         try {
             String controllerName = controller.getControllerName(matchedUrl);
             Object targetController = controller.getController(controllerName);
-            Object result = targetMethod.invoke(targetController, args);
+            Object result = "";
+            if(args.length != 0) {
+                targetMethod.invoke(targetController, args);
+            }else{
+                targetMethod.invoke(targetController);
+            }
             String response = JsonUtil.toJson(result);
             sendResponse(exchange, 200, response, "application/json");
         } catch (Exception e) {
