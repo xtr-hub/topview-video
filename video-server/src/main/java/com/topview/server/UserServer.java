@@ -1,6 +1,6 @@
 package com.topview.server;
 
-import com.topview.DTO.UserDTO;
+import com.topview.dto.UserDTO;
 import com.topview.result.Result;
 
 public interface UserServer {

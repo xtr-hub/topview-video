@@ -1,6 +1,6 @@
 package com.topview.server.impl;
 
-import com.topview.DTO.UserDTO;
+import com.topview.dto.UserDTO;
 import com.topview.annotation.Autowired;
 import com.topview.annotation.Service;
 import com.topview.constant.RedisConstant;
@@ -13,8 +13,6 @@ import org.redisson.api.RedissonClient;
 
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
-import java.time.temporal.TemporalUnit;
-import java.util.concurrent.TimeUnit;
 
 @Service
 public class UserServerImpl implements UserServer {
@@ -35,7 +33,7 @@ public class UserServerImpl implements UserServer {
         }
         String key = RedisConstant.LOGIN_CODE + phone;
         RBucket<String> bucket = redissonClient.getBucket(key);
-        if(bucket.get() != null) {
+        if (bucket.get() != null) {
             return Result.error("请求过于频繁，请稍后再试");
         }
         String code = CodeUtil.getCode();
