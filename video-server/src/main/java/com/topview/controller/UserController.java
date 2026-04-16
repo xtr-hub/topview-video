@@ -14,7 +14,7 @@ public class UserController {
     private UserServer userServer;
 
     @PostMapping("/login")
-    public Result<String> login(@RequestBody ){
+    public Result<String> login(){
         return userServer.login();
     }
 }
