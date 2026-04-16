@@ -12,6 +12,26 @@ public class JsonUtil {
 
     private static final Logger logger = Logger.getLogger(JsonUtil.class.getName());
 
+    public static ObjectMapper getObjectMapper(){
+        return mapper;
+    }
+
+    /**
+     * 拷贝对象属性到另一个对象的同名属性
+     * @param resource
+     * @param target
+     */
+    public static void copyToTargetObject(Object resource, Object target){
+        if (resource == null || target == null) {
+            return;
+        }
+        try {
+            String json = mapper.writeValueAsString(resource);
+            mapper.readerForUpdating(target).readValue(json);
+        } catch (JsonProcessingException e) {
+            logger.warning("对象拷贝失败: " + e.getMessage());
+        }
+    }
 
     public static <T> T convert(String json, Class<T> targetType) throws JsonProcessingException {
         return mapper.readValue(json, targetType);

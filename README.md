@@ -13,8 +13,9 @@
 8. IOC容器现在实现了单例缓存版本，现在正在封装java的HttpApi到my-spring-boot中
 9. spring最小框架完成！现在支持IOC容器管理bean,能自动注入依赖，有一个路由器能自动识别Controller的方法
 10. 在实现路由器时需要将Http请求参数解析并传入到Controller层方法的方法参数中，因为要根据不同的Http参数类型（查询参数，路径参数，body请求体）进行适配并且要将字符串参数转为指定类型，代码很繁琐，所以在AbstractHandler类中用了点AI，其他纯手写
-11. 因为时间有限，我的spring框架没能适配现有的数据库连接工具与Redis操作数据库
+11. 因为时间有限，我的spring框架没能适配现有的数据库连接工具与Redis操作数据库,原计划springboot统一管理数据库连接，通过建立全局缓存延迟事务提交从而提高缓存命中率，自动销毁链接，自动根据操作类型调用方法
 12. 现在完成了登录功能，支持自动注册，将验证码缓存进redis，降低数据库压力
+13. 现在将重复的创建链接对象->执行方法->sqlSession.commit()->catch: sqlSession.rollback()->finally: sqlSession.close()执行sql语句执行流程封装进一个支持函数时调用的方法中提高复用性
 
 ## 项目简介
 
