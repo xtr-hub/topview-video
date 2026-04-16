@@ -3,6 +3,7 @@ package com.topview.hender;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import com.topview.annotation.RequestParam;
+import com.topview.annotation.RequestBody;
 import com.topview.model.AbstractController;
 import com.topview.model.HttpUrl;
 import com.topview.util.JsonUtil;
@@ -111,9 +112,10 @@ public class AbstractHandler implements HttpHandler {
         if (paramTypes.length == 0) {
             return new Object[0];
         }
-
+    
         Object[] args = new Object[paramTypes.length];
-
+            
+        String body = null;
         Map<String, String> params;
         switch (type) {
             case GET -> {
@@ -122,7 +124,7 @@ public class AbstractHandler implements HttpHandler {
             }
             case POST, PUT -> {
                 try {
-                    String body = readRequestBody(exchange);
+                    body = readRequestBody(exchange);
                     params = parseJsonBody(body);
                 } catch (Exception e) {
                     e.printStackTrace();
@@ -131,23 +133,46 @@ public class AbstractHandler implements HttpHandler {
             }
             default -> params = new HashMap<>();
         }
-
+            
         if (pathParams != null && !pathParams.isEmpty()) {
             params.putAll(pathParams);
         }
-
+            
         Parameter[] parameters = targetMethod.getParameters();
         for (int i = 0; i < paramTypes.length; i++) {
             Class<?> paramType = paramTypes[i];
             if (paramType == HttpExchange.class) {
                 args[i] = exchange;
-            } else {
+            } else if (parameters[i].isAnnotationPresent(RequestBody.class)) {
+                if (body != null && !body.isEmpty()) {
+                    try {
+                        args[i] = JsonUtil.convert(body, paramType);
+                    } catch (Exception e) {
+                        args[i] = null;
+                    }
+                } else {
+                    args[i] = null;
+                }
+            } else if (isSimpleType(paramType)) {
                 String paramName = getParamName(parameters[i], i);
                 args[i] = getParamValue(params, paramName, paramType);
+            } else {
+                args[i] = null;
             }
         }
-
+            
         return args;
+    }
+    
+    private boolean isSimpleType(Class<?> type) {
+        return type == String.class || 
+               type == int.class || type == Integer.class ||
+               type == long.class || type == Long.class ||
+               type == double.class || type == Double.class ||
+               type == float.class || type == Float.class ||
+               type == boolean.class || type == Boolean.class ||
+               type == short.class || type == Short.class ||
+               type == byte.class || type == Byte.class;
     }
 
     private String getParamName(Parameter parameter, int index) {
