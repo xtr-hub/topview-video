@@ -18,6 +18,7 @@ public class AnnotationConfigApplicationContext implements ApplicationContext {
     @Override
     public void refresh() {
         this.beanFactory = ClassPathBeanDefinitionScanner.scanBean(configClass);
+        ((DefaultListableBeanFactory) beanFactory).preInstantiateSingletons();
     }
 
     @Override

@@ -1,7 +1,10 @@
 package com.topview.server;
 
+import com.topview.DTO.UserDTO;
 import com.topview.result.Result;
 
 public interface UserServer {
-    Result<String> login();
+    Result<String> login(UserDTO userDTO);
+
+    Result sendCode(String phone);
 }

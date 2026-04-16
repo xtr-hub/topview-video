@@ -1,9 +1,7 @@
 package com.topview.controller;
 
-import com.topview.annotation.Autowired;
-import com.topview.annotation.PostMapping;
-import com.topview.annotation.RequestBody;
-import com.topview.annotation.RequestController;
+import com.topview.DTO.UserDTO;
+import com.topview.annotation.*;
 import com.topview.result.Result;
 import com.topview.server.UserServer;
 
@@ -14,7 +12,13 @@ public class UserController {
     private UserServer userServer;
 
     @PostMapping("/login")
-    public Result<String> login(){
-        return userServer.login();
+    public Result<String> login(@RequestBody UserDTO userDTO) {
+        return userServer.login(userDTO);
     }
+
+    @PostMapping("/code")
+    public Result sendCode(@RequestBody String phone){
+        return userServer.sendCode(phone);
+    }
+
 }

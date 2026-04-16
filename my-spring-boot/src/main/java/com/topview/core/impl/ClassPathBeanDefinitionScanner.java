@@ -48,6 +48,11 @@ public class ClassPathBeanDefinitionScanner {
         for (Class<?> aClass : allClass) {
             if(aClass == null) continue;
             
+            // 排除注解类和接口
+            if(aClass.isAnnotation() || aClass.isInterface()) {
+                continue;
+            }
+            
             //如果没有Component注释就跳过（支持元注解）
             if(!hasComponentAnnotation(aClass)) continue;
             

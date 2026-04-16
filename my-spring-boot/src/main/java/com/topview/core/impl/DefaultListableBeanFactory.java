@@ -7,9 +7,7 @@ import com.topview.model.BeanDefinition;
 import com.topview.model.HttpUrl;
 
 import java.lang.annotation.Annotation;
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
+import java.lang.reflect.*;
 import java.util.*;
 
 public class DefaultListableBeanFactory implements BeanFactory {
@@ -61,6 +59,10 @@ public class DefaultListableBeanFactory implements BeanFactory {
             if(!beanDefinition.getAutowiredFields().isEmpty()){
                 autowired(object, beanDefinition);//!!!!
             }
+            //检查bean
+            if(beanDefinition.getBeanType().equals(BeanDefinition.BeanType.CONFIG)){
+                createBean(beanDefinition, object);
+            }
             singletonCache.put(name, object);
             return object;
         } catch (InstantiationException | IllegalAccessException | NoSuchMethodException | InvocationTargetException e) {
@@ -68,6 +70,23 @@ public class DefaultListableBeanFactory implements BeanFactory {
         }finally {
             //移出创建区
             creatingBeans.remove(name);
+        }
+    }
+
+    private void createBean(BeanDefinition beanDefinition, Object object) throws IllegalAccessException, InvocationTargetException {
+        //获取@bean注释的方法
+        List<Method> beanMethod = beanDefinition.getAnnotatedMethods().getOrDefault(Bean.class, new ArrayList<>());
+        for (Method method : beanMethod) {
+            Parameter[] parameters = method.getParameters();
+            if(parameters.length > 0)
+                throw new IllegalArgumentException("@Bean注解的方法不支持参数传递");
+            if(Modifier.isStatic(method.getModifiers()))
+                throw new IllegalAccessException("@Bean注解的方法不能是静态方法");
+            Object configBean = method.invoke(object);
+            if(configBean == null) System.err.println("@Bean注解的方法没有正确装配");
+            if (configBean != null) {
+                singletonCache.put(configBean.getClass().getSimpleName(), configBean);
+            }
         }
     }
 
