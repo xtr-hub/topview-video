@@ -18,6 +18,9 @@ public class User {
     @Column("image")
     private String image;
 
+    @Column("phone")
+    private String phone;
+
     @Column("role")
     private byte role;
 
@@ -36,6 +39,17 @@ public class User {
         this.username = username;
         this.password = password;
         this.image = image;
+        this.role = role;
+        this.createTime = createTime;
+        this.updateTime = updateTime;
+    }
+
+    public User(Long id, String username, String password, String image, String phone, byte role, LocalDateTime createTime, LocalDateTime updateTime) {
+        this.id = id;
+        this.username = username;
+        this.password = password;
+        this.image = image;
+        this.phone = phone;
         this.role = role;
         this.createTime = createTime;
         this.updateTime = updateTime;
@@ -169,5 +183,21 @@ public class User {
 
     public String toString() {
         return "UserDTO{id = " + id + ", username = " + username + ", password = " + password + ", image = " + image + ", role = " + role + ", createTime = " + createTime + ", updateTime = " + updateTime + "}";
+    }
+
+    /**
+     * 获取
+     * @return phone
+     */
+    public String getPhone() {
+        return phone;
+    }
+
+    /**
+     * 设置
+     * @param phone
+     */
+    public void setPhone(String phone) {
+        this.phone = phone;
     }
 }

@@ -10,6 +10,8 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.topview.annotation.Column;
+import com.topview.annotation.Entity;
 import com.topview.annotation.Param;
 import com.topview.binding.MapperMethod;
 import com.topview.session.SqlSession;
@@ -41,7 +43,11 @@ public class MapperProxy<T> implements InvocationHandler {
         if(args != null && args.length == 1){
             Object param = args[0];
             if(param != null && !param.getClass().isAnnotationPresent(Param.class)){
-                args = getAllFields(param);
+                if(param.getClass().isAnnotationPresent(Entity.class)){
+                    args = extractFieldsByColumnAnnotation(param, mapperMethod.getSql());
+                } else {
+                    args = getAllFields(param);
+                }
             }
         }
 
@@ -61,6 +67,69 @@ public class MapperProxy<T> implements InvocationHandler {
             default:
                 throw new RuntimeException("未知的 SQL 命令类型：" + type);
         }
+    }
+    
+    private static Object[] extractFieldsByColumnAnnotation(Object obj, String sql) {
+        List<String> columnNames = extractColumnNames(sql);
+        if (columnNames.isEmpty()) {
+            return getAllFields(obj);
+        }
+        
+        Map<String, Field> columnFieldMap = getColumnFieldMap(obj);
+        List<Object> values = new ArrayList<>();
+        
+        for (String columnName : columnNames) {
+            Field field = columnFieldMap.get(columnName);
+            if (field != null) {
+                try {
+                    field.setAccessible(true);
+                    values.add(field.get(obj));
+                } catch (IllegalAccessException e) {
+                    values.add(null);
+                }
+            } else {
+                values.add(null);
+            }
+        }
+        
+        return values.toArray();
+    }
+    
+    private static Map<String, Field> getColumnFieldMap(Object obj) {
+        Map<String, Field> columnFieldMap = new LinkedHashMap<>();
+        Class<?> currentClass = obj.getClass();
+        
+        while (currentClass != null && currentClass != Object.class) {
+            for (Field field : currentClass.getDeclaredFields()) {
+                if (field.isAnnotationPresent(Column.class)) {
+                    String columnName = field.getAnnotation(Column.class).value();
+                    if (!columnName.isEmpty()) {
+                        columnFieldMap.put(columnName, field);
+                    } else {
+                        columnFieldMap.put(field.getName(), field);
+                    }
+                }
+            }
+            currentClass = currentClass.getSuperclass();
+        }
+        
+        return columnFieldMap;
+    }
+    
+    private static List<String> extractColumnNames(String sql) {
+        List<String> columns = new ArrayList<>();
+        Pattern pattern = Pattern.compile("insert\\s+into\\s+\\w+\\s*\\(([^)]+)\\)", Pattern.CASE_INSENSITIVE);
+        Matcher matcher = pattern.matcher(sql);
+        
+        if (matcher.find()) {
+            String columnPart = matcher.group(1);
+            String[] parts = columnPart.split(",");
+            for (String part : parts) {
+                columns.add(part.trim());
+            }
+        }
+        
+        return columns;
     }
     
     private static Object[] getAllFields(Object obj){

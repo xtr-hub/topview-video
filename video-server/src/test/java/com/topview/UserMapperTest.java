@@ -16,6 +16,7 @@ public class UserMapperTest {
             User user = new User();
             user.setUsername("testuser");
             user.setPassword("123456");
+            user.setPhone("13680196360");
             user.setImage("http://example.com/avatar.jpg");
             user.setRole((byte) 1);
             user.setCreateTime(LocalDateTime.now());
