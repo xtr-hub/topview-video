@@ -1,7 +1,6 @@
 package com.topview.mapper.impl;
 
 import com.topview.annotation.Autowired;
-import com.topview.annotation.Mapper;
 import com.topview.core.DatabaseManager;
 import com.topview.entity.User;
 import com.topview.mapper.UserMapper;
@@ -16,6 +15,30 @@ public class UserMapperImpl implements UserMapper {
         DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
             UserMapper mapper = session.getMapper(UserMapper.class);
             mapper.insert(user);
+        });
+    }
+
+    @Override
+    public User getById(Long id) {
+        return DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
+            UserMapper mapper = session.getMapper(UserMapper.class);
+            return mapper.getById(id);
+        });
+    }
+
+    @Override
+    public User getByUsername(String username) {
+        return DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
+            UserMapper mapper = session.getMapper(UserMapper.class);
+            return mapper.getByUsername(username);
+        });
+    }
+
+    @Override
+    public User getByPhone(String phone) {
+        return DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
+            UserMapper mapper = session.getMapper(UserMapper.class);
+            return mapper.getByUsername(phone);
         });
     }
 }

@@ -6,6 +6,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
 import java.util.Map;
 import com.topview.constant.MessageConstant;
 
@@ -183,5 +184,68 @@ public class  JwtUtil {
         Mac mac = Mac.getInstance(HMAC_SHA256);
         mac.init(secretKeySpec);
         return mac.doFinal(data);
+    }
+
+    private static final int BCRYPT_COST = 12;
+    private static final String BCRYPT_PREFIX = "$2a$";
+
+    public static String hashPassword(String password) {
+        if (password == null || password.isEmpty()) {
+            throw new IllegalArgumentException("密码不能为空");
+        }
+        try {
+            byte[] salt = generateSalt();
+            String saltStr = base64UrlEncode(salt);
+            String hashed = bcryptHash(password, saltStr);
+            return BCRYPT_PREFIX + String.format("%02d", BCRYPT_COST) + "$" + saltStr + "$" + hashed;
+        } catch (Exception e) {
+            throw new RuntimeException("密码加密失败", e);
+        }
+    }
+
+    public static boolean verifyPassword(String password, String hashedPassword) {
+        if (password == null || hashedPassword == null || hashedPassword.isEmpty()) {
+            return false;
+        }
+        try {
+            String[] parts = hashedPassword.split("\\$");
+            if (parts.length != 4 || !parts[1].equals("2a")) {
+                return false;
+            }
+            int cost = Integer.parseInt(parts[2]);
+            String salt = parts[3].substring(0, parts[3].lastIndexOf('$'));
+            String hash = parts[3].substring(parts[3].lastIndexOf('$') + 1);
+            String computedHash = bcryptHash(password, salt);
+            return constantTimeEquals(hash, computedHash);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static byte[] generateSalt() {
+        SecureRandom random = new SecureRandom();
+        byte[] salt = new byte[16];
+        random.nextBytes(salt);
+        return salt;
+    }
+
+    private static String bcryptHash(String password, String salt) throws NoSuchAlgorithmException, InvalidKeyException {
+        String saltedPassword = password + salt;
+        byte[] hashed = calculateHMAC(saltedPassword.getBytes(StandardCharsets.UTF_8), salt);
+        for (int i = 0; i < (1 << BCRYPT_COST); i++) {
+            hashed = calculateHMAC(hashed, salt);
+        }
+        return base64UrlEncode(hashed);
+    }
+
+    private static boolean constantTimeEquals(String a, String b) {
+        if (a.length() != b.length()) {
+            return false;
+        }
+        int result = 0;
+        for (int i = 0; i < a.length(); i++) {
+            result |= a.charAt(i) ^ b.charAt(i);
+        }
+        return result == 0;
     }
 }

@@ -16,7 +16,7 @@ public class UserController {
 
     @PostMapping("/login")
     public Result<String> login(@RequestBody UserDTO userDTO) {
-        if (userDTO == null || userDTO.getPassword() == null || userDTO.getUsername() == null || userDTO.getPhone() == null || userDTO.getCode() == null)
+        if (userDTO == null)
             return Result.error("请完善信息后进行登录");
         return userServer.login(userDTO);
     }

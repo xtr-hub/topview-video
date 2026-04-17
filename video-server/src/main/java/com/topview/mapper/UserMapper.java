@@ -3,6 +3,7 @@ package com.topview.mapper;
 import com.topview.annotation.Insert;
 import com.topview.annotation.Mapper;
 import com.topview.annotation.Options;
+import com.topview.annotation.Select;
 import com.topview.entity.User;
 
 @Mapper
@@ -12,4 +13,13 @@ public interface UserMapper {
             "values (?, ?, ?, ?, ?, ?, ?)")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     void insert(User user);
+
+    @Select("select from user where id = ?")
+    User getById(Long id);
+
+    @Select("select from user where username = ?")
+    User getByUsername(String username);
+
+    @Select("select form user where phone = ?")
+    User getByPhone(String phone);
 }
