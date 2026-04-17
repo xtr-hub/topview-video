@@ -24,6 +24,7 @@ public class RedissonConfig {
                 .setConnectionPoolSize(64)          // 连接池大小
                 .setIdleConnectionTimeout(10000)    // 空闲连接超时
                 .setConnectTimeout(10000)           // 连接超时
+                .setDatabase(1)                     // 数据库
                 .setRetryAttempts(3)                // 重试次数
                 .setRetryInterval(1500);            // 重试间隔
 

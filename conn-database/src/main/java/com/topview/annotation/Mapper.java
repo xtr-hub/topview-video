@@ -1,8 +1,10 @@
 package com.topview.annotation;
 
-/**
- * 标识 Mapper 接口
- */
+import java.lang.annotation.*;
+
+@Target(ElementType.TYPE)
+@Retention(RetentionPolicy.RUNTIME)
+@Documented
 @Component
 public @interface Mapper {
 }

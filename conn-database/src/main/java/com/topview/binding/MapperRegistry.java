@@ -19,38 +19,25 @@ public class MapperRegistry {
 
     // 添加 Mapper 到注册 set
     public void addMapper(Class<?> type) {
-        // 判断是否为接口
         if (!type.isInterface()) {
             throw new RuntimeException("Type " + type + " is not an interface");
         }
-        // 判断是否有@Mapper 注解
         if (!type.isAnnotationPresent(Mapper.class)) {
             throw new RuntimeException("Type " + type + " is not annotated with @Mapper");
         }
-        if (knownMappers.contains(type)) {
-            return;
-        }
         knownMappers.add(type);
-        // 如果缓存中不存在该 Mapper，则创建 MapperProxy，防止创建多个 MapperProxy
-        if (mapperProxyCache.containsKey(type))
-            return;
-        mapperProxyCache.put(type, new MapperProxy<>(type, new DefaultSqlSession()));
-
     }
 
     public <T> T getMapper(Class<T> type, SqlSession sqlSession) {
-        // 检查是否注册
-        if (!knownMappers.contains(type))
-            throw new RuntimeException(type + "未注册");
-        // 从缓存获取
+        if (!knownMappers.contains(type)) {
+            addMapper(type);
+        }
         if (mapperProxyCache.containsKey(type)) {
             return (T) mapperProxyCache.get(type);
         }
-        // 缓存没有就创建代理
         T mapper = (T) Proxy.newProxyInstance(type.getClassLoader(),
                 new Class[] { type },
                 new MapperProxy<>(type, sqlSession));
-        // 添加进缓存
         mapperProxyCache.put(type, mapper);
         return mapper;
     }

@@ -1,20 +1,30 @@
 package com.topview.entity;
 
+import com.topview.annotation.Column;
+import com.topview.annotation.Entity;
+
 import java.time.LocalDateTime;
 
+@Entity
 public class User {
     private Long id;
 
+    @Column("username")
     private String username;
 
+    @Column("password")
     private String password;
 
+    @Column("image")
     private String image;
 
+    @Column("role")
     private byte role;
 
+    @Column("create_time")
     private LocalDateTime createTime;
 
+    @Column("update_time")
     private LocalDateTime updateTime;
 
 

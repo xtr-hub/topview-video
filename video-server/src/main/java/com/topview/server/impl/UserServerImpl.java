@@ -10,6 +10,7 @@ import com.topview.result.Result;
 import com.topview.server.UserServer;
 import com.topview.util.JsonUtil;
 import com.topview.utils.CodeUtil;
+import com.topview.utils.JwtUtil;
 import com.topview.utils.RegexUtils;
 import org.redisson.api.RBucket;
 import org.redisson.api.RedissonClient;
@@ -39,7 +40,10 @@ public class UserServerImpl implements UserServer {
         //插入数据库
         User user = new User();
         JsonUtil.copyToTargetObject(userDTO, user);
+        user.setRole((byte) 0);
         userMapper.insert(user);
+        //生成令牌
+        //JwtUtil.generateToken();
         return null;
     }
 

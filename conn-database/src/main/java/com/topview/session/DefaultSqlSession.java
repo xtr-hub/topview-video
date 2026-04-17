@@ -21,10 +21,10 @@ public class DefaultSqlSession implements SqlSession {
     public DefaultSqlSession() {
         try {
             this.connection = DatabaseManager.getConnection();
+            this.connection.setAutoCommit(false);
             this.sqlExecutor = new SqlExecutor();
             this.mapperRegistry = new MapperRegistry();
         } catch (SQLException e) {
-            // TODO Auto-generated catch block
             e.printStackTrace();
         }
     }
@@ -38,7 +38,6 @@ public class DefaultSqlSession implements SqlSession {
         try {
             DatabaseManager.releaseConnection(connection);
         } catch (SQLException e) {
-            // TODO Auto-generated catch block
             e.printStackTrace();
         }
     }
@@ -46,20 +45,22 @@ public class DefaultSqlSession implements SqlSession {
     // 提交事务
     public void commit() {
         try {
-            connection.commit();
+            if (connection != null && !connection.isClosed()) {
+                connection.commit();
+            }
         } catch (SQLException e) {
-            // TODO Auto-generated catch block
-            e.printStackTrace();
+            throw new RuntimeException("提交事务失败", e);
         }
     }
 
     @Override
     public void rollback() {
         try {
-            connection.rollback();
+            if (connection != null && !connection.isClosed()) {
+                connection.rollback();
+            }
         } catch (SQLException e) {
-            // TODO Auto-generated catch block
-            e.printStackTrace();
+            throw new RuntimeException("回滚事务失败", e);
         }
     }
 
