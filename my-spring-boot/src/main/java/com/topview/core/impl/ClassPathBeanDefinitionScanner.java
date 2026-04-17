@@ -1,10 +1,12 @@
 package com.topview.core.impl;
 
+import com.topview.annotation.Bean;
 import com.topview.annotation.Component;
 import com.topview.model.BeanDefinition;
 import com.topview.util.FileUtil;
 
 import java.lang.annotation.Annotation;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

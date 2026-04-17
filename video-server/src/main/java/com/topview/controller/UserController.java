@@ -15,14 +15,14 @@ public class UserController {
     private UserServer userServer;
 
     @PostMapping("/login")
-    public Result<String> login(@RequestBody UserDTO userDTO) {
+    public Result<String> login(@RequestBody("userDTO") UserDTO userDTO) {
         if (userDTO == null)
             return Result.error("请完善信息后进行登录");
         return userServer.login(userDTO);
     }
 
     @PostMapping("/code")
-    public Result sendCode(@RequestBody String phone) {
+    public Result sendCode(@RequestBody("phone") String phone) {
         return userServer.sendCode(phone);
     }
 

@@ -85,7 +85,7 @@ public class DefaultListableBeanFactory implements BeanFactory {
             Object configBean = method.invoke(object);
             if(configBean == null) System.err.println("@Bean注解的方法没有正确装配");
             if (configBean != null) {
-                singletonCache.put(configBean.getClass().getSimpleName(), configBean);
+                singletonCache.put(configBean.getClass().getSimpleName(), configBean);//坑！getSimpleName()会返回实现类类名，而不是接口类名
             }
         }
     }
@@ -94,9 +94,20 @@ public class DefaultListableBeanFactory implements BeanFactory {
      * 创建所有需要的类的单例缓存
      */
     public void preInstantiateSingletons(){
-        //遍历注册表
-        for (Map.Entry<String, BeanDefinition> stringBeanDefinitionEntry : beanDefinitionMap.entrySet()) {
-            getBean(stringBeanDefinitionEntry.getValue());
+        //先实例化所有配置类确保@Bean方法先执行，必须这么做！因为如果其他类依赖这个东西，又因为注册表没有这个，那就无法正常注入！
+        for (Map.Entry<String, BeanDefinition> entry : beanDefinitionMap.entrySet()) {
+            BeanDefinition beanDefinition = entry.getValue();
+            if(beanDefinition != null && beanDefinition.getBeanType() == BeanDefinition.BeanType.CONFIG) {
+                getBean(entry.getKey());
+            }
+        }
+        
+        // 再实例化其他 bean
+        for (Map.Entry<String, BeanDefinition> entry : beanDefinitionMap.entrySet()) {
+            BeanDefinition beanDefinition = entry.getValue();
+            if(beanDefinition != null && beanDefinition.getBeanType() != BeanDefinition.BeanType.CONFIG) {
+                getBean(entry.getKey());
+            }
         }
     }
 
@@ -145,6 +156,15 @@ public class DefaultListableBeanFactory implements BeanFactory {
                 }
             }
         }
+
+        //先从singletonCache中查找（支持@Bean方法创建的 bean）
+        for (Map.Entry<String, Object> entry : singletonCache.entrySet()) {
+            Object bean = entry.getValue();
+            if(bean != null && type.isAssignableFrom(bean.getClass())) {
+                return type.cast(bean);
+            }
+        }
+
         return null;
     }
 

@@ -59,11 +59,11 @@ public class AbstractHandler implements HttpHandler {
         try {
             String controllerName = controller.getControllerName(matchedUrl);
             Object targetController = controller.getController(controllerName);
-            Object result = "";
+            Object result;
             if(args.length != 0) {
-                targetMethod.invoke(targetController, args);
+                result = targetMethod.invoke(targetController, args);
             }else{
-                targetMethod.invoke(targetController);
+                result = targetMethod.invoke(targetController);
             }
             String response = JsonUtil.toJson(result);
             sendResponse(exchange, 200, response, "application/json");
@@ -146,12 +146,17 @@ public class AbstractHandler implements HttpHandler {
             } else if (parameters[i].isAnnotationPresent(RequestBody.class)) {
                 if (body != null && !body.isEmpty()) {
                     try {
-                        args[i] = JsonUtil.convert(body, paramType);
+                        if (isSimpleType(paramType)) {
+                            String paramName = getParamName(parameters[i], i);
+                            args[i] = extractValueFromJson(body, paramName, paramType);
+                        } else {
+                            args[i] = JsonUtil.convert(body, paramType);
+                        }
                     } catch (Exception e) {
-                        args[i] = null;
+                        args[i] = getDefaultValue(paramType);
                     }
                 } else {
-                    args[i] = null;
+                    args[i] = getDefaultValue(paramType);
                 }
             } else if (isSimpleType(paramType)) {
                 String paramName = getParamName(parameters[i], i);
@@ -176,6 +181,7 @@ public class AbstractHandler implements HttpHandler {
     }
 
     private String getParamName(Parameter parameter, int index) {
+        // 优先从 @RequestParam 获取
         if (parameter.isAnnotationPresent(RequestParam.class)) {
             RequestParam requestParam = parameter.getAnnotation(RequestParam.class);
             String value = requestParam.value();
@@ -184,6 +190,7 @@ public class AbstractHandler implements HttpHandler {
             }
         }
 
+        // 从 @PathVariable 获取
         if (parameter.isAnnotationPresent(com.topview.annotation.PathVariable.class)) {
             com.topview.annotation.PathVariable pathVariable = parameter.getAnnotation(com.topview.annotation.PathVariable.class);
             String value = pathVariable.value();
@@ -192,10 +199,21 @@ public class AbstractHandler implements HttpHandler {
             }
         }
 
+        // 从 @RequestBody 获取（支持指定 JSON 字段名）
+        if (parameter.isAnnotationPresent(RequestBody.class)) {
+            RequestBody requestBody = parameter.getAnnotation(RequestBody.class);
+            String value = requestBody.value();
+            if (!value.isEmpty()) {
+                return value;
+            }
+        }
+
+        // 尝试从反射获取参数名（需要 -parameters 编译选项）
         if (parameter.isNamePresent()) {
             return parameter.getName();
         }
 
+        // 降级方案：使用 arg + index
         return "arg" + index;
     }
 
@@ -283,6 +301,42 @@ public class AbstractHandler implements HttpHandler {
         }
 
         return null;
+    }
+
+    //必须进行判断，否则如果RequestBody注释在了String对象上，jackson就会试图将json转换为整个String对象
+    private Object extractValueFromJson(String jsonBody, String fieldName, Class<?> paramType) throws Exception {
+        try {
+            Map<String, Object> map = JsonUtil.convert(jsonBody, Map.class);
+            if (map == null || !map.containsKey(fieldName)) {
+                return getDefaultValue(paramType);
+            }
+            
+            Object value = map.get(fieldName);
+            if (value == null) {
+                return getDefaultValue(paramType);
+            }
+            
+            if (paramType == String.class) {
+                return value.toString();
+            } else if (paramType == int.class || paramType == Integer.class) {
+                return value instanceof Number ? ((Number) value).intValue() : Integer.parseInt(value.toString());
+            } else if (paramType == long.class || paramType == Long.class) {
+                return value instanceof Number ? ((Number) value).longValue() : Long.parseLong(value.toString());
+            } else if (paramType == double.class || paramType == Double.class) {
+                return value instanceof Number ? ((Number) value).doubleValue() : Double.parseDouble(value.toString());
+            } else if (paramType == float.class || paramType == Float.class) {
+                return value instanceof Number ? ((Number) value).floatValue() : Float.parseFloat(value.toString());
+            } else if (paramType == boolean.class || paramType == Boolean.class) {
+                return value instanceof Boolean ? (Boolean) value : Boolean.parseBoolean(value.toString());
+            } else if (paramType == short.class || paramType == Short.class) {
+                return value instanceof Number ? ((Number) value).shortValue() : Short.parseShort(value.toString());
+            } else if (paramType == byte.class || paramType == Byte.class) {
+                return value instanceof Number ? ((Number) value).byteValue() : Byte.parseByte(value.toString());
+            }
+        } catch (Exception e) {
+            throw new IllegalArgumentException("无法从 JSON 中提取字段 '" + fieldName + "' 的值");
+        }
+        return getDefaultValue(paramType);
     }
 
     private Object getDefaultValue(Class<?> type) {

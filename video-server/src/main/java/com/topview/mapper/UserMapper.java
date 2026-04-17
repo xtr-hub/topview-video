@@ -14,12 +14,12 @@ public interface UserMapper {
     @Options(useGeneratedKeys = true, keyProperty = "id")
     void insert(User user);
 
-    @Select("select from user where id = ?")
+    @Select("select id, username, password, phone, image, role, create_time, update_time from user where id = ?")
     User getById(Long id);
 
-    @Select("select from user where username = ?")
+    @Select("select id, username, password, phone, image, role, create_time, update_time from user where username = ?")
     User getByUsername(String username);
 
-    @Select("select form user where phone = ?")
+    @Select("select id, username, password, phone, image, role, create_time, update_time from user where phone = ?")
     User getByPhone(String phone);
 }

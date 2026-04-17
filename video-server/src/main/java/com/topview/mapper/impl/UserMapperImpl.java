@@ -1,11 +1,13 @@
 package com.topview.mapper.impl;
 
 import com.topview.annotation.Autowired;
+import com.topview.annotation.Component;
 import com.topview.core.DatabaseManager;
 import com.topview.entity.User;
 import com.topview.mapper.UserMapper;
 import com.topview.session.SqlSessionFactory;
 
+@Component
 public class UserMapperImpl implements UserMapper {
 
     @Autowired
