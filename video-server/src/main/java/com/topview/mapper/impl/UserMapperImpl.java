@@ -40,7 +40,7 @@ public class UserMapperImpl implements UserMapper {
     public User getByPhone(String phone) {
         return DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
             UserMapper mapper = session.getMapper(UserMapper.class);
-            return mapper.getByUsername(phone);
+            return mapper.getByPhone(phone);
         });
     }
 }

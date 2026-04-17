@@ -132,22 +132,82 @@ public class SqlExecutor {
                 Field field = clazz.getDeclaredField(propertyName);
                 field.setAccessible(true);
                 Object value = resultSet.getObject(i);
+                
+                // 类型转换：处理数值类型不匹配的问题
+                value = convertValue(value, field.getType());
+                
                 field.set(object, value);
             } catch (NoSuchFieldException e) {
-                // 如果找不到对应的属性，尝试使用原始列名
                 try {
                     Field field = clazz.getDeclaredField(columnName);
                     field.setAccessible(true);
                     Object value = resultSet.getObject(i);
+                    
+                    // 类型转换：处理数值类型不匹配的问题
+                    value = convertValue(value, field.getType());
+                    
                     field.set(object, value);
                 } catch (NoSuchFieldException | IllegalAccessException ex) {
                     // 忽略，数据库列在 Java 类中没有对应属性
                 }
             } catch (IllegalAccessException e) {
-                throw new RuntimeException("无法访问字段", e);
+                throw new RuntimeException("无法访问字段 '" + propertyName + "'", e);
             }
         }
         return object;
+    }
+
+    /**
+     * 转换值类型以匹配字段类型
+     */
+    private Object convertValue(Object value, Class<?> targetType) {
+        if (value == null || targetType.isInstance(value)) {
+            return value;
+        }
+        
+        // BigInteger -> Long/Integer/Short/Byte
+        if (value instanceof java.math.BigInteger) {
+            java.math.BigInteger bigInt = (java.math.BigInteger) value;
+            if (targetType == Long.class || targetType == long.class) {
+                return bigInt.longValue();
+            } else if (targetType == Integer.class || targetType == int.class) {
+                return bigInt.intValue();
+            } else if (targetType == Short.class || targetType == short.class) {
+                return bigInt.shortValue();
+            } else if (targetType == Byte.class || targetType == byte.class) {
+                return bigInt.byteValue();
+            }
+        }
+        
+        // BigDecimal -> Double/Float
+        if (value instanceof java.math.BigDecimal) {
+            java.math.BigDecimal bigDec = (java.math.BigDecimal) value;
+            if (targetType == Double.class || targetType == double.class) {
+                return bigDec.doubleValue();
+            } else if (targetType == Float.class || targetType == float.class) {
+                return bigDec.floatValue();
+            }
+        }
+        
+        // Number -> 其他数值类型
+        if (value instanceof Number) {
+            Number number = (Number) value;
+            if (targetType == Integer.class || targetType == int.class) {
+                return number.intValue();
+            } else if (targetType == Long.class || targetType == long.class) {
+                return number.longValue();
+            } else if (targetType == Float.class || targetType == float.class) {
+                return number.floatValue();
+            } else if (targetType == Double.class || targetType == double.class) {
+                return number.doubleValue();
+            } else if (targetType == Short.class || targetType == short.class) {
+                return number.shortValue();
+            } else if (targetType == Byte.class || targetType == byte.class) {
+                return number.byteValue();
+            }
+        }
+        
+        return value;
     }
 
     /**
