@@ -29,87 +29,100 @@ public class UserServerImpl implements UserServer {
     private UserMapper userMapper;
 
     @Override
-public Result<String> login(UserDTO userDTO) {
-    if (userDTO.getPhone() == null && userDTO.getUsername() == null)
+    public Result<String> login(UserDTO userDTO) {
+        if (userDTO.getPhone() != null) {
+            return loginByPhone(userDTO);
+        } else if (userDTO.getUsername() != null) {
+            return loginByUsername(userDTO);
+        }
         return Result.error("信息不完善");
+    }
 
-    if (userDTO.getPassword() == null || userDTO.getPassword().isEmpty())
-        return Result.error("密码不能为空");
+    private Result<String> loginByPhone(UserDTO userDTO) {
+        String phone = userDTO.getPhone();
+        String code = userDTO.getCode();
+        String password = userDTO.getPassword();
 
-    String phone = userDTO.getPhone();
-    String username = userDTO.getUsername();
+        if (phone == null || phone.isEmpty())
+            return Result.error("手机号不能为空");
 
-    // 手机号登录需要验证码
-    if (phone != null) {
+        if (code == null || code.isEmpty())
+            return Result.error("验证码不能为空");
+
+        if (RegexUtils.isPhoneInvalid(phone))
+            return Result.error("手机号格式错误");
+
         String key = RedisConstant.LOGIN_CODE + phone;
         RBucket<String> bucket = redissonClient.getBucket(key);
         String storedCode = bucket.get();
 
-        if (storedCode == null) {
+        if (storedCode == null)
             return Result.error("验证码已过期，请重新获取");
-        }
 
-        if (!storedCode.equals(userDTO.getCode())) {
+        if (!storedCode.equals(code))
             return Result.error("验证码错误");
+
+        User user = userMapper.getByPhone(phone);
+
+        if (user == null) {
+            user = new User();
+            user.setPhone(phone);
+            if (password != null && !password.isEmpty()) {
+                user.setPassword(JwtUtil.hashPassword(password));
+            }
+            user.setRole((byte) 0);
+            userMapper.insert(user);
         }
 
-        // 验证成功后删除验证码
         bucket.delete();
+
+        String token = generateToken(user.getId());
+        return Result.success(token);
     }
 
-    // 查询用户
-    User queryUser;
-    if (username != null) {
-        queryUser = userMapper.getByUsername(username);
-    } else if (phone != null) {
-        queryUser = userMapper.getByPhone(phone);
-    } else {
-        return Result.error("信息不完善");
-    }
-    
-    // 用户不存在则注册
-    if (queryUser == null) {
-        if (phone == null) {
-            return Result.error("新用户注册必须提供手机号");
-        }
+    private Result<String> loginByUsername(UserDTO userDTO) {
+        String username = userDTO.getUsername();
+        String password = userDTO.getPassword();
 
-        queryUser = new User();
-        JsonUtil.copyToTargetObject(userDTO, queryUser);
-        queryUser.setPassword(JwtUtil.hashPassword(userDTO.getPassword()));
-        queryUser.setRole((byte) 0);
-        userMapper.insert(queryUser);
-    } else {
-        // 老用户验证密码
-        if (!JwtUtil.verifyPassword(userDTO.getPassword(), queryUser.getPassword())) {
+        if (username == null || username.isEmpty())
+            return Result.error("用户名不能为空");
+
+        if (password == null || password.isEmpty())
+            return Result.error("密码不能为空");
+
+        User user = userMapper.getByUsername(username);
+
+        if (user == null)
+            return Result.error("用户不存在");
+
+        if (!JwtUtil.verifyPassword(password, user.getPassword()))
             return Result.error("密码错误");
-        }
+
+        String token = generateToken(user.getId());
+        return Result.success(token);
     }
 
-    // 生成令牌
-    String token = UUID.randomUUID().toString();
-    String tokenKey = RedisConstant.USER_TOKEN + token;
-    RBucket<Long> userTokenBucket = redissonClient.getBucket(tokenKey);
-    userTokenBucket.set(queryUser.getId(), Duration.of(RedisConstant.USER_TOKEN_TTL, ChronoUnit.MINUTES));
-
-    return Result.success(token);
-}
-
+    private String generateToken(Long userId) {
+        String token = UUID.randomUUID().toString();
+        String tokenKey = RedisConstant.USER_TOKEN + token;
+        RBucket<Long> userTokenBucket = redissonClient.getBucket(tokenKey);
+        userTokenBucket.set(userId, Duration.of(RedisConstant.USER_TOKEN_TTL, ChronoUnit.MINUTES));
+        return token;
+    }
 
     @Override
     public Result sendCode(String phone) {
-        //校验手机号
-        if (RegexUtils.isPhoneInvalid(phone)) {
+        if (RegexUtils.isPhoneInvalid(phone))
             return Result.error("手机号格式错误");
-        }
+
         String key = RedisConstant.LOGIN_CODE + phone;
         RBucket<String> bucket = redissonClient.getBucket(key);
-        if (bucket.get() != null) {
+
+        if (bucket.get() != null)
             return Result.error("请求过于频繁，请稍后再试");
-        }
+
         String code = CodeUtil.getCode();
-        //存入Redis
         bucket.set(code, Duration.of(RedisConstant.LOGIN_CODE_TTL, ChronoUnit.MINUTES));
-        //发送验证码
         System.out.println("发送验证码：" + code);
         return Result.success();
     }
