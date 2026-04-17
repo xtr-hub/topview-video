@@ -16,6 +16,10 @@
 11. 因为时间有限，我的spring框架没能适配现有的数据库连接工具与Redis操作数据库,原计划springboot统一管理数据库连接，通过建立全局缓存延迟事务提交从而提高缓存命中率，自动销毁链接，自动根据操作类型调用方法
 12. 现在完成了登录功能，支持自动注册，将验证码缓存进redis，降低数据库压力
 13. 现在将重复的创建链接对象->执行方法->sqlSession.commit()->catch: sqlSession.rollback()->finally: sqlSession.close()执行sql语句执行流程封装进一个支持函数时调用的方法中提高复用性
+14. 实现了 Mapper 接口懒加载注册机制，无需启动时扫描，在调用 getMapper 时自动完成注册
+15. 创建了 @Entity 和 @Column 注解系统，支持精确的字段映射，解决参数数量与 SQL 占位符不匹配问题
+16. 在 JwtUtil 中添加了密码哈希加密功能，使用 HMAC-SHA256 + 盐值 + 迭代加密，无过期时间
+17. 优化了登录功能，将手机号登录和用户名登录拆分为独立的私有方法，保持对外接口简洁
 
 ## 项目简介
 
@@ -93,6 +97,9 @@ video-management/
 - 事务管理（commit/rollback）
 - 支持自动解封装
 - 支持自动返回主键
+- **懒加载注册**：Mapper 接口在首次使用时自动注册，无需启动时扫描
+- **注解驱动映射**：`@Entity` 和 `@Column` 注解实现精确的字段映射
+- **模板方法模式**：`DatabaseManager.executeWithSession` 封装事务管理逻辑
 
 **核心组件：**
 
@@ -102,8 +109,10 @@ video-management/
 | `DefaultSqlSession` | 默认实现，管理连接和事务 |
 | `SqlExecutor` | SQL 执行器，执行查询和更新 |
 | `MapperProxy` | Mapper 接口代理处理器 |
-| `MapperRegistry` | Mapper 注册中心 |
-| `DatabaseManager` | 数据库连接管理 |
+| `MapperRegistry` | Mapper 注册中心，支持懒加载 |
+| `DatabaseManager` | 数据库连接管理，提供事务模板 |
+| `@Entity` | 实体类标记注解 |
+| `@Column` | 字段映射注解 |
 
 ### 3. my-spring-boot
 
@@ -224,7 +233,33 @@ validationTimeout=5000
 
 1. 创建接口并使用 `@Mapper` 注解
 2. 使用 `@Select`/`@Insert`/`@Update`/`@Delete` 定义 SQL
-3. 通过 `SqlSession.getMapper()` 获取代理实例
+3. 通过 `SqlSession.getMapper()` 获取代理实例（自动注册）
+
+### 使用实体类注解映射
+
+```java
+// 定义实体类
+@Entity
+public class User {
+    @Column("username")
+    private String username;
+    
+    @Column("password")
+    private String password;
+    
+    // getters and setters
+}
+
+// 使用 DatabaseManager 执行
+User user = new User();
+user.setUsername("admin");
+user.setPassword(JwtUtil.hashPassword("123456"));
+
+DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
+    UserMapper mapper = session.getMapper(UserMapper.class);
+    mapper.insert(user);
+});
+```
 
 ### 自定义结果映射
 
@@ -307,6 +342,8 @@ SpringApplication.run(Application.class, args);
 - [x] RESTful 路由映射
 - [x] HTTP 服务器集成
 - [x] 请求参数绑定（`@RequestParam`）
+- [x] 密码哈希加密（JwtUtil）
+- [x] 用户登录功能（手机号/用户名）
 - [ ] 视频管理业务功能开发中
 
 ## 注意事项
