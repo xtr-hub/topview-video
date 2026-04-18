@@ -1,0 +1,1254 @@
+{
+  "info": {
+    "_postman_id": "video-management-api-v1",
+    "name": "Video Management System API v1.0",
+    "description": "视频管理系统后端接口文档\n\n包含用户模块、视频模块、评论模块的完整接口定义\n\n作者：开发团队\n版本：1.0.0\n最后更新：2026-04-17",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.0.0"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8086",
+      "type": "string"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "test_phone",
+      "value": "13800138000",
+      "type": "string"
+    },
+    {
+      "key": "test_username",
+      "value": "admin",
+      "type": "string"
+    },
+    {
+      "key": "test_password",
+      "value": "123456",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - 用户模块",
+      "item": [
+        {
+          "name": "1.1 发送验证码",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "send-code-test",
+                "exec": [
+                  "pm.test(\"状态码 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"响应结构正确\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('code');",
+                  "    pm.expect(jsonData).to.have.property('msg');",
+                  "});",
+                  "",
+                  "pm.test(\"发送成功\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.code).to.equal(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "console.log('准备发送验证码到：' + pm.collectionVariables.get('test_phone'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{test_phone}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/user/code",
+              "host": ["{{base_url}}"],
+              "path": ["user", "code"]
+            },
+            "description": "## 发送验证码\n\n向指定手机号发送登录验证码\n\n### 业务规则\n- 同一手机号 60 秒内只能发送一次\n- 验证码有效期 1 分钟\n- 验证码格式：6 位字母数字组合"
+          },
+          "response": [
+            {
+              "id": "send-code-success",
+              "name": "发送成功",
+              "originalRequest": {
+                "method": "POST",
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "body": {"mode": "raw", "raw": "{\"phone\":\"13800138000\"}"},
+                "url": {"raw": "{{base_url}}/user/code", "host": ["{{base_url}}"], "path": ["user", "code"]}
+              },
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"发送成功\",\n  \"data\": null\n}"
+            },
+            {
+              "id": "send-code-frequency",
+              "name": "请求过于频繁",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 0,\n  \"msg\": \"请求过于频繁，请稍后再试\",\n  \"data\": null\n}"
+            },
+            {
+              "id": "send-code-invalid-phone",
+              "name": "手机号格式错误",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 0,\n  \"msg\": \"手机号格式错误\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "1.2 手机号验证码登录",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "login-phone-test",
+                "exec": [
+                  "pm.test(\"状态码 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"登录成功\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.code).to.equal(1);",
+                  "    pm.expect(jsonData.data).to.exist;",
+                  "});",
+                  "",
+                  "pm.test(\"保存 Token\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    if (jsonData.data) {",
+                  "        pm.collectionVariables.set('access_token', jsonData.data);",
+                  "        console.log('Token 已保存：' + jsonData.data.substring(0, 20) + '...');",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{test_phone}}\",\n  \"code\": \"123456\",\n  \"password\": \"{{test_password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/user/login",
+              "host": ["{{base_url}}"],
+              "path": ["user", "login"]
+            },
+            "description": "## 手机号验证码登录\n\n### 请求参数说明\n| 参数 | 类型 | 必填 | 说明 |\n|------|------|------|------|\n| phone | string | 是 | 手机号 |\n| code | string | 是 | 验证码 |\n| password | string | 否 | 密码，用于自动注册 |\n\n### 业务规则\n- 如果用户不存在且有密码，自动注册\n- 验证码使用后失效"
+          },
+          "response": [
+            {
+              "id": "login-phone-success",
+              "name": "登录成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"登录成功\",\n  \"data\": \"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIiwiaWF0IjoxNjc3NDk0NDAwLCJleHAiOjE2Nzc1ODA4MDB9.abc123\"\n}"
+            },
+            {
+              "id": "login-phone-auto-register",
+              "name": "自动注册登录",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"注册并登录成功\",\n  \"data\": \"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "1.3 用户名密码登录",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "login-username-test",
+                "exec": [
+                  "pm.test(\"状态码 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"登录成功\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.code).to.equal(1);",
+                  "    pm.expect(jsonData.data).to.exist;",
+                  "});",
+                  "",
+                  "pm.test(\"保存 Token\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    if (jsonData.data) {",
+                  "        pm.collectionVariables.set('access_token', jsonData.data);",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{test_username}}\",\n  \"password\": \"{{test_password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/user/login",
+              "host": ["{{base_url}}"],
+              "path": ["user", "login"]
+            },
+            "description": "## 用户名密码登录\n\n### 请求参数说明\n| 参数 | 类型 | 必填 | 说明 |\n|------|------|------|------|\n| username | string | 是 | 用户名 |\n| password | string | 是 | 密码（加密存储） |"
+          },
+          "response": [
+            {
+              "id": "login-username-success",
+              "name": "登录成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"登录成功\",\n  \"data\": \"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...\"\n}"
+            },
+            {
+              "id": "login-username-user-not-found",
+              "name": "用户不存在",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 0,\n  \"msg\": \"用户不存在\",\n  \"data\": null\n}"
+            },
+            {
+              "id": "login-username-wrong-password",
+              "name": "密码错误",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 0,\n  \"msg\": \"密码错误\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "1.4 获取用户信息",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "get-user-info-test",
+                "exec": [
+                  "pm.test(\"状态码 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"获取成功\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.code).to.equal(1);",
+                  "    pm.expect(jsonData.data).to.exist;",
+                  "});",
+                  "",
+                  "pm.test(\"用户信息完整\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data).to.have.property('id');",
+                  "    pm.expect(jsonData.data).to.have.property('username');",
+                  "    pm.expect(jsonData.data).to.have.property('phone');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/user/info",
+              "host": ["{{base_url}}"],
+              "path": ["api", "user", "info"]
+            },
+            "description": "## 获取用户信息\n\n获取当前登录用户的详细信息\n\n### 返回字段说明\n| 字段 | 类型 | 说明 |\n|------|------|------|\n| id | long | 用户 ID |\n| username | string | 用户名 |\n| phone | string | 手机号 |\n| image | string | 头像 URL |\n| role | int | 角色：0-普通用户 1-管理员 |"
+          },
+          "response": [
+            {
+              "id": "get-user-info-success",
+              "name": "获取成功",
+              "originalRequest": {
+                "method": "GET",
+                "header": [{"key": "Authorization", "value": "Bearer {{access_token}}"}],
+                "url": {"raw": "{{base_url}}/api/user/info", "host": ["{{base_url}}"], "path": ["api", "user", "info"]}
+              },
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"success\",\n  \"data\": {\n    \"id\": 1,\n    \"username\": \"admin\",\n    \"phone\": \"13800138000\",\n    \"image\": \"http://example.com/avatar.jpg\",\n    \"role\": 0,\n    \"createTime\": \"2026-01-01T12:00:00\",\n    \"updateTime\": \"2026-01-01T12:00:00\"\n  }\n}"
+            },
+            {
+              "id": "get-user-info-unauthorized",
+              "name": "未授权",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 0,\n  \"msg\": \"未授权，请先登录\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "1.5 更新用户信息",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "update-user-info-test",
+                "exec": [
+                  "pm.test(\"状态码 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"修改成功\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.code).to.equal(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newPassword\": \"newpassword123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/user/info",
+              "host": ["{{base_url}}"],
+              "path": ["api", "user", "info"]
+            },
+            "description": "## 更新用户信息\n\n### 请求参数说明\n| 参数 | 类型 | 必填 | 说明 |\n|------|------|------|------|\n| newPassword | string | 否 | 新密码，至少 6 位 |"
+          },
+          "response": []
+        },
+        {
+          "name": "1.6 获取我的视频列表",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "get-my-videos-test",
+                "exec": [
+                  "pm.test(\"状态码 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"获取成功\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.code).to.equal(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/user/videos?page=1&size=10&status=1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "user", "videos"],
+              "query": [
+                {"key": "page", "value": "1", "description": "页码"},
+                {"key": "size", "value": "10", "description": "每页数量"},
+                {"key": "status", "value": "1", "description": "状态：0-审核中 1-已发布 2-已下架"}
+              ]
+            },
+            "description": "## 获取我的视频列表\n\n### 请求参数说明\n| 参数 | 类型 | 必填 | 说明 |\n|------|------|------|------|\n| page | int | 否 | 页码，默认 1 |\n| size | int | 否 | 每页数量，默认 10 |\n| status | int | 否 | 视频状态 |"
+          },
+          "response": [
+            {
+              "id": "get-my-videos-success",
+              "name": "获取成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"success\",\n  \"data\": [\n    {\n      \"id\": 1,\n      \"title\": \"我的视频\",\n      \"cover\": \"http://example.com/cover.jpg\",\n      \"url\": \"http://example.com/video.mp4\",\n      \"status\": 1,\n      \"playCount\": 1000,\n      \"likeCount\": 100,\n      \"createTime\": \"2026-01-01T12:00:00\"\n    }\n  ],\n  \"total\": 10\n}"
+            }
+          ]
+        },
+        {
+          "name": "1.7 获取我的收藏列表",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "get-favorites-test",
+                "exec": [
+                  "pm.test(\"状态码 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"获取成功\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.code).to.equal(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/user/favorites?page=1&size=10",
+              "host": ["{{base_url}}"],
+              "path": ["api", "user", "favorites"],
+              "query": [
+                {"key": "page", "value": "1"},
+                {"key": "size", "value": "10"}
+              ]
+            },
+            "description": "## 获取我的收藏列表"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 - 视频模块",
+      "item": [
+        {
+          "name": "2.1 获取视频列表",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "get-video-list-test",
+                "exec": [
+                  "pm.test(\"状态码 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"获取成功\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.code).to.equal(1);",
+                  "    pm.expect(jsonData.data).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test(\"视频数据完整\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    if (jsonData.data && jsonData.data.length > 0) {",
+                  "        var video = jsonData.data[0];",
+                  "        pm.expect(video).to.have.property('id');",
+                  "        pm.expect(video).to.have.property('title');",
+                  "        pm.expect(video).to.have.property('cover');",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/video/list?page=1&size=12&category=all&sort=latest",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "list"],
+              "query": [
+                {"key": "page", "value": "1", "description": "页码"},
+                {"key": "size", "value": "12", "description": "每页数量"},
+                {"key": "category", "value": "all", "description": "分类：all/original/music/game/tech/entertainment"},
+                {"key": "sort", "value": "latest", "description": "排序：latest(最新)/hot(最热)/like(最多点赞)"}
+              ]
+            },
+            "description": "## 获取视频列表\n\n### 请求参数说明\n| 参数 | 类型 | 必填 | 说明 |\n|------|------|------|------|\n| page | int | 否 | 页码，默认 1 |\n| size | int | 否 | 每页数量，默认 12 |\n| category | string | 否 | 视频分类 |\n| sort | string | 否 | 排序方式 |"
+          },
+          "response": [
+            {
+              "id": "get-video-list-success",
+              "name": "获取成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"success\",\n  \"data\": [\n    {\n      \"id\": 1,\n      \"title\": \"精彩视频\",\n      \"cover\": \"http://example.com/cover.jpg\",\n      \"duration\": 180,\n      \"authorName\": \"UP 主\",\n      \"playCount\": 10000,\n      \"likeCount\": 500,\n      \"category\": \"original\",\n      \"createTime\": \"2026-01-01T12:00:00\"\n    }\n  ],\n  \"total\": 100\n}"
+            },
+            {
+              "id": "get-video-list-empty",
+              "name": "列表为空",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"success\",\n  \"data\": [],\n  \"total\": 0\n}"
+            }
+          ]
+        },
+        {
+          "name": "2.2 获取视频详情",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "get-video-detail-test",
+                "exec": [
+                  "pm.test(\"状态码 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"获取成功\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.code).to.equal(1);",
+                  "    pm.expect(jsonData.data).to.exist;",
+                  "});",
+                  "",
+                  "pm.test(\"视频信息完整\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data).to.have.property('id');",
+                  "    pm.expect(jsonData.data).to.have.property('title');",
+                  "    pm.expect(jsonData.data).to.have.property('url');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/video/{{video_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "{{video_id}}"]
+            },
+            "description": "## 获取视频详情\n\n### 路径参数\n| 参数 | 类型 | 说明 |\n|------|------|------|\n| video_id | long | 视频 ID |"
+          },
+          "response": [
+            {
+              "id": "get-video-detail-success",
+              "name": "获取成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"success\",\n  \"data\": {\n    \"id\": 1,\n    \"title\": \"视频标题\",\n    \"description\": \"视频描述\",\n    \"url\": \"http://example.com/video.mp4\",\n    \"cover\": \"http://example.com/cover.jpg\",\n    \"duration\": 180,\n    \"playCount\": 10000,\n    \"likeCount\": 500,\n    \"favoriteCount\": 100,\n    \"commentCount\": 50,\n    \"status\": 1,\n    \"category\": \"original\",\n    \"createTime\": \"2026-01-01T12:00:00\",\n    \"author\": {\n      \"id\": 1,\n      \"username\": \"UP 主\",\n      \"avatar\": \"http://example.com/avatar.jpg\"\n    }\n  }\n}"
+            },
+            {
+              "id": "get-video-detail-not-found",
+              "name": "视频不存在",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 0,\n  \"msg\": \"视频不存在\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "2.3 上传视频",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "upload-video-test",
+                "exec": [
+                  "pm.test(\"状态码 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"上传成功\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.code).to.equal(1);",
+                  "    pm.expect(jsonData.data).to.exist;",
+                  "});",
+                  "",
+                  "pm.test(\"返回视频 ID\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.id).to.exist;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "video",
+                  "type": "file",
+                  "src": "",
+                  "description": "视频文件 (MP4/AVI/MOV)"
+                },
+                {
+                  "key": "title",
+                  "value": "我的视频标题",
+                  "type": "text",
+                  "description": "视频标题，最多 50 字"
+                },
+                {
+                  "key": "description",
+                  "value": "这是一个很棒的视频",
+                  "type": "text",
+                  "description": "视频描述，最多 500 字"
+                },
+                {
+                  "key": "category",
+                  "value": "original",
+                  "type": "text",
+                  "description": "分类：original/music/game/tech/entertainment"
+                },
+                {
+                  "key": "cover",
+                  "type": "file",
+                  "src": "",
+                  "description": "封面图片 (JPG/PNG)"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/video/upload",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "upload"]
+            },
+            "description": "## 上传视频\n\n### 请求参数说明\n| 参数 | 类型 | 必填 | 说明 |\n|------|------|------|------|\n| video | file | 是 | 视频文件 |\n| title | string | 是 | 视频标题 |\n| description | string | 否 | 视频描述 |\n| category | string | 否 | 视频分类 |\n| cover | file | 否 | 封面图片 |"
+          },
+          "response": [
+            {
+              "id": "upload-video-success",
+              "name": "上传成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"上传成功\",\n  \"data\": {\n    \"id\": 1,\n    \"url\": \"http://example.com/video.mp4\",\n    \"cover\": \"http://example.com/cover.jpg\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "2.4 删除视频",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "delete-video-test",
+                "exec": [
+                  "pm.test(\"状态码 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"删除成功\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.code).to.equal(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/video/{{video_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "{{video_id}}"]
+            },
+            "description": "## 删除视频\n\n### 路径参数\n| 参数 | 类型 | 说明 |\n|------|------|------|\n| video_id | long | 视频 ID |\n\n### 业务规则\n- 只能删除自己的视频\n- 管理员可以删除任何视频"
+          },
+          "response": [
+            {
+              "id": "delete-video-success",
+              "name": "删除成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"删除成功\",\n  \"data\": null\n}"
+            },
+            {
+              "id": "delete-video-not-found",
+              "name": "视频不存在",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 0,\n  \"msg\": \"视频不存在\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "2.5 点赞视频",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "like-video-test",
+                "exec": [
+                  "pm.test(\"状态码 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"点赞成功\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.code).to.equal(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/video/{{video_id}}/like",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "{{video_id}}", "like"]
+            },
+            "description": "## 点赞视频"
+          },
+          "response": [
+            {
+              "id": "like-video-success",
+              "name": "点赞成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"点赞成功\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "2.6 取消点赞",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "unlike-video-test",
+                "exec": [
+                  "pm.test(\"状态码 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"取消成功\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.code).to.equal(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/video/{{video_id}}/like",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "{{video_id}}", "like"]
+            },
+            "description": "## 取消点赞"
+          },
+          "response": []
+        },
+        {
+          "name": "2.7 收藏视频",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "favorite-video-test",
+                "exec": [
+                  "pm.test(\"状态码 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"收藏成功\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.code).to.equal(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/video/{{video_id}}/collect",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "{{video_id}}", "collect"]
+            },
+            "description": "## 收藏视频"
+          },
+          "response": []
+        },
+        {
+          "name": "2.8 取消收藏",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "unfavorite-video-test",
+                "exec": [
+                  "pm.test(\"状态码 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"取消成功\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.code).to.equal(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/video/{{video_id}}/collect",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "{{video_id}}", "collect"]
+            },
+            "description": "## 取消收藏"
+          },
+          "response": []
+        },
+        {
+          "name": "2.9 搜索视频",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "search-video-test",
+                "exec": [
+                  "pm.test(\"状态码 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"搜索成功\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.code).to.equal(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/video/search?keyword=keyword&page=1&size=12",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "search"],
+              "query": [
+                {"key": "keyword", "value": "keyword", "description": "搜索关键词"},
+                {"key": "page", "value": "1"},
+                {"key": "size", "value": "12"}
+              ]
+            },
+            "description": "## 搜索视频"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 - 评论模块",
+      "item": [
+        {
+          "name": "3.1 发表评论",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "post-comment-test",
+                "exec": [
+                  "pm.test(\"状态码 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"评论成功\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.code).to.equal(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"这是评论内容，支持中文\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/video/{{video_id}}/comment",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "{{video_id}}", "comment"]
+            },
+            "description": "## 发表评论\n\n### 请求参数说明\n| 参数 | 类型 | 必填 | 说明 |\n|------|------|------|------|\n| content | string | 是 | 评论内容，最多 500 字 |"
+          },
+          "response": [
+            {
+              "id": "post-comment-success",
+              "name": "评论成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"评论成功\",\n  \"data\": {\n    \"id\": 1,\n    \"content\": \"这是评论内容，支持中文\",\n    \"authorId\": 1,\n    \"authorName\": \"用户名\",\n    \"authorAvatar\": \"http://example.com/avatar.jpg\",\n    \"likeCount\": 0,\n    \"createTime\": \"2026-01-01T12:00:00\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "3.2 获取评论列表",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "get-comments-test",
+                "exec": [
+                  "pm.test(\"状态码 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"获取成功\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.code).to.equal(1);",
+                  "    pm.expect(jsonData.data).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/video/{{video_id}}/comments?page=1&size=20&sort=latest",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "{{video_id}}", "comments"],
+              "query": [
+                {"key": "page", "value": "1"},
+                {"key": "size", "value": "20"},
+                {"key": "sort", "value": "latest", "description": "排序：latest(最新)/hot(最热)"}
+              ]
+            },
+            "description": "## 获取评论列表\n\n### 请求参数说明\n| 参数 | 类型 | 必填 | 说明 |\n|------|------|------|------|\n| page | int | 否 | 页码 |\n| size | int | 否 | 每页数量 |\n| sort | string | 否 | 排序方式 |"
+          },
+          "response": [
+            {
+              "id": "get-comments-success",
+              "name": "获取成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"success\",\n  \"data\": [\n    {\n      \"id\": 1,\n      \"authorId\": 1,\n      \"authorName\": \"用户名\",\n      \"authorAvatar\": \"http://example.com/avatar.jpg\",\n      \"content\": \"这是评论内容\",\n      \"likeCount\": 10,\n      \"createTime\": \"2026-01-01T12:00:00\",\n      \"replyCount\": 2\n    }\n  ],\n  \"total\": 50\n}"
+            }
+          ]
+        },
+        {
+          "name": "3.3 点赞评论",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "like-comment-test",
+                "exec": [
+                  "pm.test(\"状态码 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"点赞成功\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.code).to.equal(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/comment/{{comment_id}}/like",
+              "host": ["{{base_url}}"],
+              "path": ["api", "comment", "{{comment_id}}", "like"]
+            },
+            "description": "## 点赞评论"
+          },
+          "response": []
+        },
+        {
+          "name": "3.4 回复评论",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "reply-comment-test",
+                "exec": [
+                  "pm.test(\"状态码 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"回复成功\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.code).to.equal(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"这是回复内容\",\n  \"parentId\": 1\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/video/{{video_id}}/comment/reply",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "{{video_id}}", "comment", "reply"]
+            },
+            "description": "## 回复评论\n\n### 请求参数说明\n| 参数 | 类型 | 必填 | 说明 |\n|------|------|------|------|\n| content | string | 是 | 回复内容 |\n| parentId | long | 是 | 父评论 ID |"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04 - 变量管理",
+      "item": [
+        {
+          "name": "设置测试用视频 ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('video_id', 1);",
+                  "console.log('测试视频 ID 已设置为 1');"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/video/list?page=1&size=1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "list"],
+              "query": [
+                {"key": "page", "value": "1"},
+                {"key": "size", "value": "1"}
+              ]
+            },
+            "description": "获取一个视频 ID 用于后续测试"
+          },
+          "response": []
+        },
+        {
+          "name": "设置测试用评论 ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('comment_id', 1);",
+                  "console.log('测试评论 ID 已设置为 1');"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/video/1/comments?page=1&size=1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "1", "comments"],
+              "query": [
+                {"key": "page", "value": "1"},
+                {"key": "size", "value": "1"}
+              ]
+            },
+            "description": "获取一个评论 ID 用于后续测试"
+          },
+          "response": []
+        },
+        {
+          "name": "清除所有变量",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.unset('access_token');",
+                  "pm.collectionVariables.unset('video_id');",
+                  "pm.collectionVariables.unset('comment_id');",
+                  "console.log('所有变量已清除');"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": ["{{base_url}}"],
+              "path": ["health"]
+            },
+            "description": "清除所有测试变量"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05 - Health Check",
+      "item": [
+        {
+          "name": "服务器健康检查",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"服务器正常运行\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": ["{{base_url}}"],
+              "path": ["health"]
+            },
+            "description": "检查服务器是否正常运行"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
