@@ -29,10 +29,10 @@ public class TokenFilter extends Filter {
     @Override
     public void doFilter(HttpExchange exchange, Chain chain) throws IOException {
         String path = exchange.getRequestURI().getPath();
-//        if(path.equals("/user/login") || path.equals("/user/code")) {
-//            chain.doFilter(exchange);
-//            return;
-//        }
+        if(path.equals("/user/login") || path.equals("/user/code")) {
+            chain.doFilter(exchange);
+            return;
+        }
         List<String> authorization = exchange.getRequestHeaders().get("authorization");
         if(authorization == null || authorization.isEmpty()) {
             sendMessage(exchange, "令牌校验失败");

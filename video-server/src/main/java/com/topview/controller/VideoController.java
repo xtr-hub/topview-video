@@ -5,6 +5,8 @@ import com.topview.annotation.RequestController;
 @RequestController("/api/video")
 public class VideoController {
 
-    //@PostMapping("/upload")
-    //public Result upload(){}
+//    @PostMapping("/upload")
+//    public Result<UploadVO> upload(){
+//
+//    }
 }
