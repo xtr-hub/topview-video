@@ -1,0 +1,72 @@
+package com.topview.fliter;
+
+import com.sun.net.httpserver.Filter;
+import com.sun.net.httpserver.HttpExchange;
+import com.topview.annotation.Autowired;
+import com.topview.annotation.Component;
+import com.topview.annotation.Filters;
+import com.topview.constant.RedisConstant;
+import com.topview.context.BaseContext;
+import com.topview.exception.BaseException;
+import com.topview.result.Result;
+import com.topview.util.JsonUtil;
+import org.redisson.api.RBucket;
+import org.redisson.api.RedissonClient;
+
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+
+@Filters
+public class TokenFilter extends Filter {
+
+    @Autowired
+    private RedissonClient redissonClient;
+
+    @Override
+    public void doFilter(HttpExchange exchange, Chain chain) throws IOException {
+        String path = exchange.getRequestURI().getPath();
+//        if(path.equals("/user/login") || path.equals("/user/code")) {
+//            chain.doFilter(exchange);
+//            return;
+//        }
+        List<String> authorization = exchange.getRequestHeaders().get("authorization");
+        if(authorization == null || authorization.isEmpty()) {
+            sendMessage(exchange, "令牌校验失败");
+            return;
+        }
+        String key = RedisConstant.USER_TOKEN + authorization.get(0);
+        RBucket<Long> bucket = redissonClient.getBucket(key);
+        Long userId = bucket.get();
+        if(userId == null){
+            sendMessage(exchange, "令牌不存在");
+            return;
+        }
+        bucket.expire(Duration.of(RedisConstant.USER_TOKEN_TTL, ChronoUnit.MINUTES));
+        BaseContext.setCurrentId(userId);
+        chain.doFilter(exchange);
+    }
+
+    @Override
+    public String description() {
+        return "";
+    }
+
+    private void sendMessage(HttpExchange exchange, String message) throws IOException {
+        Result<?> result = Result.error(message);
+        String json = JsonUtil.toJson(result);//转为json
+
+        exchange.getResponseHeaders().set("Content-Type", "application/json;charset=utf-8");
+        byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+        exchange.sendResponseHeaders(401, bytes.length);
+
+        try (OutputStream os = exchange.getResponseBody()) {
+            //写入ResponseBody
+            os.write(bytes);
+        }
+    }
+
+}

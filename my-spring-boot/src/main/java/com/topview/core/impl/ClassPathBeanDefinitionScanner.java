@@ -2,6 +2,7 @@ package com.topview.core.impl;
 
 import com.topview.annotation.Bean;
 import com.topview.annotation.Component;
+import com.topview.annotation.Filters;
 import com.topview.model.BeanDefinition;
 import com.topview.util.FileUtil;
 
@@ -42,11 +43,12 @@ public class ClassPathBeanDefinitionScanner {
         
         List<Class<?>> allClass = FileUtil.getAllClass(clazz);
         if(allClass == null || allClass.isEmpty()) {
-            return new DefaultListableBeanFactory(new HashMap<>(), new ArrayList<>());
+            return new DefaultListableBeanFactory(new HashMap<>(), new ArrayList<>(), new ArrayList<>());
         }
         
         Map<String, BeanDefinition> map = new HashMap<>();
         List<BeanDefinition> controllers = new ArrayList<>();
+        List<BeanDefinition> filters = new ArrayList<>();
         for (Class<?> aClass : allClass) {
             if(aClass == null) continue;
             
@@ -65,12 +67,14 @@ public class ClassPathBeanDefinitionScanner {
                     map.put(beanName, beanDefinition);
                     if(beanDefinition.getBeanType().equals(BeanDefinition.BeanType.CONTROLLER))
                         controllers.add(beanDefinition);
+                    if(beanDefinition.getBeanType().equals(BeanDefinition.BeanType.FILTERS))
+                        filters.add(beanDefinition);
                 }
             } catch (Exception e) {
                 System.err.println("Failed to create BeanDefinition for: " + aClass.getName() + ", error: " + e.getMessage());
             }
         }
-        return new DefaultListableBeanFactory(map, controllers);
+        return new DefaultListableBeanFactory(map, controllers, filters);
     }
 
     public static void main(String[] args) {

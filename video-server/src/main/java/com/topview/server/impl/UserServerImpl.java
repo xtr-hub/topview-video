@@ -8,7 +8,6 @@ import com.topview.entity.User;
 import com.topview.mapper.UserMapper;
 import com.topview.result.Result;
 import com.topview.server.UserServer;
-import com.topview.util.JsonUtil;
 import com.topview.utils.CodeUtil;
 import com.topview.utils.JwtUtil;
 import com.topview.utils.RegexUtils;

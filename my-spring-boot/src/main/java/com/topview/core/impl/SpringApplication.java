@@ -14,15 +14,24 @@ import java.util.Map;
 
 public class SpringApplication {
 
-    public static void run(Class<?> clazz, String[] args, List<? extends Filter> filters){
-        if (filters == null) filters = new ArrayList<>();
+    public static void run(Class<?> clazz, String[] args){
         AnnotationConfigApplicationContext applicationContext = new AnnotationConfigApplicationContext(clazz);
         DefaultListableBeanFactory beanFactory = (DefaultListableBeanFactory) applicationContext.getBeanFactory();
         
         if (beanFactory == null) {
             return;
         }
-        
+
+        //这里获取filters
+        List<BeanDefinition> beanFilters = beanFactory.getFilters();
+        List<Filter> filters = new ArrayList<>();
+        for (BeanDefinition beanFilter : beanFilters) {
+            Object bean = applicationContext.getBean(beanFilter.getBeanName());
+            if(bean == null) continue;
+            if(bean instanceof Filter) {
+                filters.add((Filter) bean);
+            }
+        }
         startHttpServer(beanFactory, filters);
         System.out.println("启动springboot成功！");
     }

@@ -1,9 +1,6 @@
 package com.topview.model;
 
-import com.topview.annotation.Autowired;
-import com.topview.annotation.Configuration;
-import com.topview.annotation.RequestController;
-import com.topview.annotation.Service;
+import com.topview.annotation.*;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
@@ -77,8 +74,10 @@ public class BeanDefinition {
             this.beanType = BeanType.CONTROLLER;
         } else if (beanClass.getAnnotation(Service.class) != null) {
             this.beanType = BeanType.SERVER;
-        } else if(beanClass.getAnnotation(Configuration.class) != null){
+        } else if (beanClass.getAnnotation(Configuration.class) != null) {
             this.beanType = BeanType.CONFIG;
+        } else if (beanClass.getAnnotation(Filters.class) != null) {
+            this.beanType = BeanType.FILTERS;
         } else {
             this.beanType = BeanType.JAVA_BEAN;
         }
@@ -172,6 +171,7 @@ public class BeanDefinition {
         CONTROLLER,
         SERVER,
         MAPPER,
-        CONFIG;
+        CONFIG,
+        FILTERS;
     }
 }

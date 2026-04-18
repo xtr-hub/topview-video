@@ -11,6 +11,6 @@ public class Main {
     private static final Logger logger = Logger.getLogger(JsonUtil.class.getName());
 
     public static void main(String[] args) {
-        SpringApplication.run(Main.class, args, null);
+        SpringApplication.run(Main.class, args);
     }
 }

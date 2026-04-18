@@ -19,10 +19,13 @@ public class DefaultListableBeanFactory implements BeanFactory {
     private final Set<String> creatingBeans = new HashSet<>();
     //存Controller的BeanDefinition
     private final List<BeanDefinition> controllers;
+    //存Filters
+    private final List<BeanDefinition> filters;
 
-    public DefaultListableBeanFactory(Map<String, BeanDefinition> beanDefinitionMap, List<BeanDefinition> controllers){
+    public DefaultListableBeanFactory(Map<String, BeanDefinition> beanDefinitionMap, List<BeanDefinition> controllers, List<BeanDefinition> filters){
         this.beanDefinitionMap = beanDefinitionMap;
         this.controllers = controllers;
+        this.filters = filters;
     }
 
     /**
@@ -232,5 +235,9 @@ public class DefaultListableBeanFactory implements BeanFactory {
 
     public List<BeanDefinition> getControllers() {
         return controllers;
+    }
+
+    public List<BeanDefinition> getFilters() {
+        return filters;
     }
 }
