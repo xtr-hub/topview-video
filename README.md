@@ -1,6 +1,17 @@
 # Video Management System
 
-视频管理系统 - 基于 Java 的 Web 应用框架
+视频管理系统 - 基于 Java 的自研 Web 应用框架
+
+## 项目简介
+
+本项目是一个多模块的 Java Web 应用，包含轻量级数据库 ORM 框架、自研的 Spring 风格 IOC 容器以及完整的用户认证系统。所有核心组件均为手写实现，深入理解 Spring 和 MyBatis 的设计原理。
+
+**核心特性：**
+-  自研 IOC 容器：支持依赖注入、Bean 生命周期管理、配置类
+-  自研 ORM 框架：注解驱动 SQL、自动结果映射、事务管理
+-  Web 框架：RESTful 路由、参数绑定、过滤器链
+-  用户认证：JWT Token、Redis 缓存、验证码登录
+-  密码安全：HMAC-SHA256 哈希加密
 
 ## 开发日志
 1. 现在正在尝试直接通过修改AST树开发一个可用的lombok框架
@@ -72,19 +83,7 @@ video-management/
 
 ## 各模块说明
 
-### 1. my-lombok
-
-自研的 Lombok 风格注解处理器，通过修改 Java 编译器 AST 树自动生成代码。
-
-**特性：**
-- `@MyData` 注解：自动生成 getter/setter、toString、equals、hashCode 方法
-- 支持无参构造和全参构造注入
-
-**技术栈：**
-- Java 17+
-- Java Compiler Tree API
-
-### 2. conn-database
+### 1. conn-database
 
 轻量级数据库 ORM 框架，灵感来源于 MyBatis。
 
@@ -115,16 +114,17 @@ video-management/
 | `@Entity` | 实体类标记注解 |
 | `@Column` | 字段映射注解 |
 
-### 3. my-spring-boot
+### 2. my-spring-boot
 
 自研的 Spring 风格 IOC 容器，支持自动依赖注入、组件扫描和 Web 路由。
 
 **特性：**
 - 基于注解的组件扫描（`@Component`、`@Service`、`@RequestController`）
 - 自动依赖注入（`@Autowired`）
-- Bean 定义和管理（`@Bean`）
+- Bean 定义和管理（`@Bean`、`@Configuration`）
 - RESTful 路由映射（`@GetMapping`、`@PostMapping`、`@PutMapping`、`@DeleteMapping`）
-- 请求参数绑定（`@RequestParam`）
+- 请求参数绑定（`@RequestParam`、`@RequestBody`、`@PathVariable`）
+- 过滤器链支持（`@Filters`）
 - 内置 HTTP 服务器（基于 JDK HttpServer）
 - 类路径扫描器（`ClassPathBeanDefinitionScanner`）
 
@@ -140,6 +140,7 @@ video-management/
 | `AbstractHandler` | HTTP 请求处理器，负责路由分发和参数绑定 |
 | `SpringApplication` | 应用启动类 |
 | `ClassPathBeanDefinitionScanner` | 类路径扫描器 |
+| `Filter` | 过滤器接口，支持认证拦截 |
 
 **使用示例：**
 
@@ -164,21 +165,35 @@ public class UserController {
 }
 
 // 启动应用
-@SpringBootApplication.run(Application.class, args);
+public class Application {
+    public static void main(String[] args) {
+        SpringApplication.run(Application.class, args);
+    }
+}
 ```
+
+**支持的参数类型：**
+- 基本类型：`int`, `long`, `double`, `float`, `boolean`, `short`, `byte`
+- 包装类型：`Integer`, `Long`, `Double`, `Float`, `Boolean`, `Short`, `Byte`
+- `String` 类型
+- `HttpExchange` 对象（直接注入）
+- 复杂对象（通过 `@RequestBody` 自动反序列化）
 
 **技术栈：**
 - Java 17+
 - 反射 API
 - 类加载机制
 - JDK HttpServer
+- Jackson（JSON 序列化/反序列化）
 
 ## 技术栈
 
 - **后端框架**: 自研轻量级框架（Spring 风格 IOC + MyBatis 风格 ORM + Web 路由）
 - **数据库**: MySQL 8.0.33
 - **连接池**: HikariCP 5.0.1
+- **缓存**: Redis (Redisson 客户端)
 - **Web 服务器**: JDK HttpServer
+- **JSON 处理**: Jackson 2.15.2
 - **JDK 版本**: 17+
 - **构建工具**: Maven 3.9.4
 
@@ -198,19 +213,16 @@ git clone <repository-url>
 cd video-management
 ```
 
-2. 安装 my-lombok 到本地仓库
-```bash
-mvn clean install -pl my-lombok
-```
-
-3. 安装 my-spring-boot 到本地仓库（可选）
-```bash
-mvn clean install -pl my-spring-boot
-```
-
-4. 编译整个项目
+2. 编译整个项目
 ```bash
 mvn clean compile
+```
+
+3. 打包运行
+```bash
+mvn clean package
+cd video-server/target
+java -jar video-server-1.0-SNAPSHOT.jar
 ```
 
 ### 数据库配置
@@ -251,7 +263,7 @@ public class User {
     // getters and setters
 }
 
-// 使用 DatabaseManager 执行
+// 使用 DatabaseManager 执行（模板方法模式）
 User user = new User();
 user.setUsername("admin");
 user.setPassword(JwtUtil.hashPassword("123456"));
@@ -291,7 +303,7 @@ UserService userService = context.getBean(UserService.class);
 
 1. 使用 `@RequestController` 定义 Controller 和基础路径
 2. 使用 `@GetMapping`、`@PostMapping` 等定义路由
-3. 使用 `@RequestParam` 绑定请求参数
+3. 使用 `@RequestParam`、`@RequestBody`、`@PathVariable` 绑定请求参数
 4. 通过 `SpringApplication.run()` 启动 HTTP 服务器
 
 ```java
@@ -304,24 +316,28 @@ public class TestController {
         return "Hello World";
     }
     
-    @GetMapping("/user")
-    public String getUser(@RequestParam("id") int id, @RequestParam("name") String name) {
-        return "User: " + name + ", ID: " + id;
+    @GetMapping("/user/{id}")
+    public String getUser(@PathVariable("id") int id) {
+        return "User ID: " + id;
     }
     
-    @PostMapping("/data")
-    public String postData(@RequestParam("value") String value) {
-        return "Data: " + value;
+    @PostMapping("/login")
+    public Result login(@RequestBody UserDTO userDTO) {
+        return userService.login(userDTO);
     }
 }
 
-// 启动服务器（默认端口 8080）
-SpringApplication.run(Application.class, args);
+// 启动服务器（默认端口 8086）
+public class Application {
+    public static void main(String[] args) {
+        SpringApplication.run(Application.class, args);
+    }
+}
 
 // 访问示例：
-// GET  http://localhost:8080/api/test/hello
-// GET  http://localhost:8080/api/test/user?id=1&name=张三
-// POST http://localhost:8080/api/test/data?value=test
+// GET  http://localhost:8086/api/test/hello
+// GET  http://localhost:8086/api/test/user/123
+// POST http://localhost:8086/api/test/login (Body: {"username":"admin","password":"123456"})
 ```
 
 **支持的参数类型：**
@@ -332,31 +348,40 @@ SpringApplication.run(Application.class, args);
 
 ## 项目状态
 
-- [x] 数据库连接管理
-- [x] SQL 执行器
-- [x] Mapper 接口代理
-- [x] 结果集自动映射
-- [x] 事务管理
-- [x] IOC 容器基础框架
-- [x] 组件扫描功能
-- [x] 自动依赖注入
+### 已完成功能
+- [x] 数据库连接管理（HikariCP）
+- [x] SQL 执行器与结果集映射
+- [x] Mapper 接口代理（懒加载注册）
+- [x] 事务管理（模板方法模式）
+- [x] IOC 容器（单例缓存、依赖注入）
+- [x] 组件扫描与 Bean 定义
 - [x] RESTful 路由映射
-- [x] HTTP 服务器集成
-- [x] 请求参数绑定（`@RequestParam`）
-- [x] 密码哈希加密（JwtUtil）
-- [x] 用户登录功能（手机号/用户名）
-- [ ] 视频管理业务功能开发中
+- [x] HTTP 服务器集成（JDK HttpServer）
+- [x] 请求参数绑定（`@RequestParam`、`@RequestBody`、`@PathVariable`）
+- [x] 过滤器链（`@Filters`、Token 认证）
+- [x] 密码哈希加密（HMAC-SHA256）
+- [x] 用户认证系统（手机号/用户名登录）
+- [x] Redis 缓存集成（验证码、Token）
+- [x] JWT Token 生成与验证
+- [x] 统一结果封装（Result）
+
+### 开发中
+- [ ] 视频上传与管理功能
+- [ ] 评论系统
+- [ ] 点赞/收藏功能
+- [ ] 视频推荐算法
 
 ## 注意事项
 
-1. `my-lombok` 模块需要特殊的编译器参数才能正常工作
-2. IDE 中可能需要启用注解处理（Annotation Processing）
-3. 建议使用命令行 Maven 进行构建
-4. `my-spring-boot` 模块支持完整的 IOC、依赖注入、Web 路由和参数绑定功能
-5. 类扫描功能仅支持文件系统下的 class 文件，暂不支持 JAR 包扫描
-6. HTTP 服务器默认监听 8080 端口
-7. 路由匹配采用精确匹配方式
-8. 使用 `@RequestParam` 注解时，需要指定参数名：`@RequestParam("paramName")`
+1. IDE 中需要启用注解处理（Annotation Processing）
+2. 建议使用命令行 Maven 进行构建
+3. 类扫描功能仅支持文件系统下的 class 文件，暂不支持 JAR 包扫描
+4. HTTP 服务器默认监听 **8086** 端口
+5. 路由匹配采用精确匹配方式，支持路径参数 `{id}`
+6. 使用 `@RequestParam` 注解时，建议指定参数名：`@RequestParam("paramName")`
+7. Redis 配置在 `RedissonConfig` 中，需确保 Redis 服务正常运行
+8. 数据库配置在 `conn-database/src/main/resources/hikari.properties`
+9. Token 认证通过 `@Filters` 注解的 Filter 实现，支持白名单配置
 
 ## 许可证
 

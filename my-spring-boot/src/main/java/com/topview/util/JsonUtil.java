@@ -2,6 +2,7 @@ package com.topview.util;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.util.logging.Logger;
@@ -11,6 +12,10 @@ public class JsonUtil {
     private static final ObjectMapper mapper = new ObjectMapper();
 
     private static final Logger logger = Logger.getLogger(JsonUtil.class.getName());
+
+    static {
+        mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    }
 
     public static ObjectMapper getObjectMapper(){
         return mapper;

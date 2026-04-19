@@ -38,7 +38,7 @@ public class TokenFilter extends Filter {
             sendMessage(exchange, "令牌校验失败");
             return;
         }
-        String key = RedisConstant.USER_TOKEN + authorization.get(0);
+        String key = RedisConstant.USER_TOKEN + authorization.get(0).substring(7);//坑！authorization标准格式前面会加上"Bearer "前缀
         RBucket<Long> bucket = redissonClient.getBucket(key);
         Long userId = bucket.get();
         if(userId == null){

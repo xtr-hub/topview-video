@@ -3,14 +3,17 @@ package com.topview.server.impl;
 import com.topview.annotation.Autowired;
 import com.topview.annotation.Service;
 import com.topview.constant.RedisConstant;
+import com.topview.context.BaseContext;
 import com.topview.dto.UserDTO;
 import com.topview.entity.User;
 import com.topview.mapper.UserMapper;
 import com.topview.result.Result;
 import com.topview.server.UserServer;
+import com.topview.util.JsonUtil;
 import com.topview.utils.CodeUtil;
 import com.topview.utils.JwtUtil;
 import com.topview.utils.RegexUtils;
+import com.topview.vo.UserVO;
 import org.redisson.api.RBucket;
 import org.redisson.api.RedissonClient;
 
@@ -124,6 +127,17 @@ public class UserServerImpl implements UserServer {
         bucket.set(code, Duration.of(RedisConstant.LOGIN_CODE_TTL, ChronoUnit.MINUTES));
         System.out.println("发送验证码：" + code);
         return Result.success();
+    }
+
+    @Override
+    public Result<UserVO> getUserInfo() {
+        Long userId = BaseContext.getCurrentId();
+        if(userId == null) return Result.error("请先登录");
+        User user = userMapper.getById(userId);
+        if(user == null) return Result.error("用户不存在");
+        UserVO userVO = new UserVO();
+        JsonUtil.copyToTargetObject(user, userVO);
+        return Result.success(userVO);
     }
 
 }
