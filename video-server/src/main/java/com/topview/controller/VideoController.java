@@ -11,7 +11,6 @@ import com.topview.utils.MultipartParser;
 import com.topview.vo.UploadVO;
 
 import java.io.IOException;
-import java.io.InputStream;
 
 @RequestController("/api/video")
 public class VideoController {
@@ -21,7 +20,7 @@ public class VideoController {
 
     //框架不支持复杂的视频与图片相关的格式，所以调用者需要手动解析
     @PostMapping("/upload")
-    public Result<UploadVO> upload(HttpExchange exchange){
+    public Result<UploadVO> upload(HttpExchange exchange) {
         ParseResult parse;
         try {
             parse = MultipartParser.parse(exchange);

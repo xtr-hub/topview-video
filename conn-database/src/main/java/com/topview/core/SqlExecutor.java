@@ -1,11 +1,12 @@
 package com.topview.core;
 
 import java.lang.reflect.Field;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.ResultSetMetaData;
-import java.sql.SQLException;
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.sql.*;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -156,9 +157,20 @@ public class SqlExecutor {
             return value;
         }
         
-        // BigInteger -> Long/Integer/Short/Byte
-        if (value instanceof java.math.BigInteger) {
-            java.math.BigInteger bigInt = (java.math.BigInteger) value;
+        if (value instanceof Timestamp && targetType == LocalDateTime.class) {
+            return ((Timestamp) value).toLocalDateTime();
+        }
+        
+        if (value instanceof Date && targetType == LocalDate.class) {
+            return ((Date) value).toLocalDate();
+        }
+        
+        if (value instanceof Time && targetType == LocalTime.class) {
+            return ((Time) value).toLocalTime();
+        }
+        
+        if (value instanceof BigInteger) {
+            BigInteger bigInt = (BigInteger) value;
             if (targetType == Long.class || targetType == long.class) {
                 return bigInt.longValue();
             } else if (targetType == Integer.class || targetType == int.class) {
@@ -170,9 +182,8 @@ public class SqlExecutor {
             }
         }
         
-        // BigDecimal -> Double/Float
-        if (value instanceof java.math.BigDecimal) {
-            java.math.BigDecimal bigDec = (java.math.BigDecimal) value;
+        if (value instanceof BigDecimal) {
+            BigDecimal bigDec = (BigDecimal) value;
             if (targetType == Double.class || targetType == double.class) {
                 return bigDec.doubleValue();
             } else if (targetType == Float.class || targetType == float.class) {
@@ -180,7 +191,6 @@ public class SqlExecutor {
             }
         }
         
-        // Number -> 其他数值类型
         if (value instanceof Number) {
             Number number = (Number) value;
             if (targetType == Integer.class || targetType == int.class) {

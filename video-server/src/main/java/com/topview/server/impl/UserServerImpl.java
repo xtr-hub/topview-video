@@ -73,7 +73,19 @@ public class UserServerImpl implements UserServer {
                 user.setPassword(JwtUtil.hashPassword(password));
             }
             user.setRole((byte) 0);
-            userMapper.insert(user);
+            try {
+                userMapper.insert(user);
+                user = userMapper.getByPhone(phone);
+            } catch (Exception e) {
+                if (e.getMessage() != null && e.getMessage().contains("Duplicate entry")) {
+                    user = userMapper.getByPhone(phone);
+                    if (user == null) {
+                        throw new RuntimeException("用户创建失败", e);
+                    }
+                } else {
+                    throw e;
+                }
+            }
         }
 
         bucket.delete();

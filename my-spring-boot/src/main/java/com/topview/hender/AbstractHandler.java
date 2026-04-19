@@ -117,17 +117,28 @@ public class AbstractHandler implements HttpHandler {
             
         String body = null;
         Map<String, String> params;
+        
+        boolean isMultipart = false;
+        String contentType = exchange.getRequestHeaders().getFirst("Content-Type");
+        if (contentType != null && contentType.startsWith("multipart/form-data")) {//我去了，这里是大坑，后面的如果这个操作了流后面的getAllBytes就会报错，因为这个流只能读一次
+            isMultipart = true;
+        }
+        
         switch (type) {
             case GET -> {
                 String query = exchange.getRequestURI().getQuery();
                 params = parseQueryString(query);
             }
             case POST, PUT -> {
-                try {
-                    body = readRequestBody(exchange);
-                    params = parseJsonBody(body);
-                } catch (Exception e) {
-                    e.printStackTrace();
+                if (!isMultipart) {
+                    try {
+                        body = readRequestBody(exchange);
+                        params = parseJsonBody(body);
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                        params = new HashMap<>();
+                    }
+                } else {
                     params = new HashMap<>();
                 }
             }

@@ -38,31 +38,113 @@ public class MultipartParser {
          */
         //先从请求头获取分隔符
         String boundary = contentType.split("boundary=")[1].replace("\"", "").trim();//有一些浏览器会带上引号（ai是这么说的，我反正没遇到这个情况）
+        byte[] boundaryBytes = ("--" + boundary).getBytes(StandardCharsets.UTF_8);
         //获取请求体
-        byte[] bytes = exchange.getRequestBody().readAllBytes();
-        //按照分隔符切割
-        String[] parts = new String(bytes, StandardCharsets.UTF_8).split("--" + boundary);
+        byte[] allBytes = exchange.getRequestBody().readAllBytes();
+
         ParseResult result = new ParseResult();
         //解析
-        for (String part : parts) {
-            //这里之所以要判断是否包含"--"是因为结尾的------boundary--多了两横
-            if (part.isEmpty() || part.contains("--")) continue;
+        int pos = 0;
+        while (pos < allBytes.length) {
+            int boundaryStart = findBoundary(allBytes, boundaryBytes, pos);
+            if (boundaryStart == -1) break;
+
+            int partStart = boundaryStart + boundaryBytes.length;
+            int nextBoundary = findBoundary(allBytes, boundaryBytes, partStart);
+
+            if (nextBoundary == -1) {
+                nextBoundary = allBytes.length;
+            }
+
+            byte[] partBytes = extractPart(allBytes, partStart, nextBoundary);
+            if (partBytes == null) {
+                pos = nextBoundary;
+                continue;
+            }
+
             //找头部
-            int splitPos = part.indexOf("\r\n\r\n");
-            if(splitPos == -1) continue;
-            String header = part.substring(0, splitPos);
-            String content = part.substring(splitPos + 4);//+4是因为要跳过换行
+            int headerEnd = findHeaderEnd(partBytes);
+            if (headerEnd == -1) {
+                pos = nextBoundary;
+                continue;
+            }
+
+            byte[] headerBytes = new byte[headerEnd];
+            System.arraycopy(partBytes, 0, headerBytes, 0, headerEnd);
+            String header = new String(headerBytes, StandardCharsets.UTF_8);
+
             String name = extractParam(header, "name");//获取name=后面的字段名部分
             String filename = extractParam(header, "filename");//文件部分特有
-            if(filename == null){
-                result.getFields().put(name, content.trim());//不能用toString否则会保留空格
-            }else{
-                String contentTypeHeader = header.split("content-Type: ")[1].split("\r\n")[0].trim();
-                result.getFiles().put(name, new FilePart(filename, contentTypeHeader, content.getBytes()));
+
+            int contentStart = headerEnd + 4;//+4是因为要跳过换行
+            int contentEnd = partBytes.length;
+
+            if (contentEnd > 2 && partBytes[contentEnd - 2] == '\r' && partBytes[contentEnd - 1] == '\n') {
+                contentEnd -= 2;
             }
+
+            if (filename == null) {
+                String content = new String(partBytes, contentStart, contentEnd - contentStart, StandardCharsets.UTF_8);
+                result.getFields().put(name, content.trim());//不能用toString否则会保留空格
+            } else {
+                byte[] fileData = new byte[contentEnd - contentStart];
+                System.arraycopy(partBytes, contentStart, fileData, 0, fileData.length);
+
+                String contentTypeHeader = extractContentType(header);
+                result.getFiles().put(name, new FilePart(filename, contentTypeHeader, fileData));
+            }
+
+            pos = nextBoundary;
         }
         return result;
     }
+
+    private static int findBoundary(byte[] data, byte[] boundary, int start) {
+        for (int i = start; i <= data.length - boundary.length; i++) {
+            boolean match = true;
+            for (int j = 0; j < boundary.length; j++) {
+                if (data[i + j] != boundary[j]) {
+                    match = false;
+                    break;
+                }
+            }
+            if (match) return i;
+        }
+        return -1;
+    }
+
+    private static byte[] extractPart(byte[] data, int start, int end) {
+        int actualStart = start;
+        while (actualStart < end && (data[actualStart] == '\r' || data[actualStart] == '\n')) {
+            actualStart++;
+        }
+
+        if (actualStart >= end) return null;
+
+        byte[] part = new byte[end - actualStart];
+        System.arraycopy(data, actualStart, part, 0, part.length);
+        return part;
+    }
+
+    private static int findHeaderEnd(byte[] data) {
+        for (int i = 0; i <= data.length - 4; i++) {
+            if (data[i] == '\r' && data[i + 1] == '\n' && data[i + 2] == '\r' && data[i + 3] == '\n') {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static String extractContentType(String header) {
+        String[] lines = header.split("\r\n");
+        for (String line : lines) {
+            if (line.toLowerCase().startsWith("content-type:")) {
+                return line.substring("content-type:".length()).trim();
+            }
+        }
+        return "application/octet-stream";
+    }
+
     //辅助方法，用于从头部提取参数
     private static String extractParam(String header,
                                        String param) {
