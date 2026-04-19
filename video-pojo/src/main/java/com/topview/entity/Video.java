@@ -25,22 +25,22 @@ public class Video {
     private Integer videoDuration;
 
     @Column("liked_count")
-    private Long likedCount;
+    private Long likedCount = 0L;
 
     @Column("comments_count")
-    private Long commentsCount;
+    private Long commentsCount = 0L;
 
     @Column("status")
-    private Byte status;
+    private Byte status = 0;
 
     @Column("play_count")
-    private Long playCount;
+    private Long playCount = 0L;
 
     @Column("collection_count")
-    private Long collectionCount;
+    private Long collectionCount = 0L;
 
     @Column("forward_count")
-    private Long forwardCount;
+    private Long forwardCount = 0L;
 
     @Column("video_size")
     private Long videoSize;

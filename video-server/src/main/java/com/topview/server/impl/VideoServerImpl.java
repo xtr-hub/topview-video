@@ -1,10 +1,15 @@
 package com.topview.server.impl;
 
+import com.topview.annotation.Autowired;
 import com.topview.annotation.Service;
+import com.topview.context.BaseContext;
+import com.topview.entity.Video;
+import com.topview.mapper.VideoMapper;
 import com.topview.result.FilePart;
 import com.topview.result.ParseResult;
 import com.topview.result.Result;
 import com.topview.server.VideoServer;
+import com.topview.util.JsonUtil;
 import com.topview.utils.FileUtil;
 import com.topview.vo.UploadVO;
 
@@ -21,6 +26,8 @@ public class VideoServerImpl implements VideoServer {
     public static final String BASE_URL = "http://localhost:8086";
     public static final String IMAGE_PATH = "uploads/covers/";
     public static final String VIDEO_PATH = "uploads/videos/";
+    @Autowired
+    private VideoMapper videoMapper;
 
     @Override
     public Result<UploadVO> upload(ParseResult parse) {
@@ -66,7 +73,12 @@ public class VideoServerImpl implements VideoServer {
         } catch (IOException e) {
             return Result.error("视频保存失败: " + e.getMessage());
         }
-        
+        Video newVideo = new Video();
+        JsonUtil.copyToTargetObject(uploadVO, newVideo);
+        newVideo.setUserId(BaseContext.getCurrentId());
+        newVideo.setUpdateTime(LocalDateTime.now());
+        newVideo.setCreateTime(LocalDateTime.now());
+        videoMapper.insert(newVideo);
         return Result.success(uploadVO);
     }
     
