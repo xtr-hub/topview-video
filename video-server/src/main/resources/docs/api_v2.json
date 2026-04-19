@@ -1,0 +1,1060 @@
+{
+  "_postman_id": "video-management-api-v2",
+  "info": {
+    "name": "Video Management System API v2.0",
+    "description": "视频管理系统后端接口文档（修订版）\n\n基于实际数据库结构修订\n\n数据库表结构:\n```sql\ncreate table video(\n  id bigint unsigned primary key AUTO_INCREMENT,\n  video varchar(2048) unique,\n  video_cover varchar(2048) comment \"视频封面\",\n  user_id bigint unsigned not null,\n  video_name varchar(255) not null,\n  video_duration int unsigned not null default 0,\n  liked_count bigint unsigned default 0,\n  comments_count bigint unsigned default 0,\n  status tinyint unsigned default 0 comment \"0-审核中，1-已发布，2-已下架\",\n  play_count bigint unsigned default 0,\n  collection_count bigint unsigned default 0,\n  forward_count bigint unsigned default 0,\n  video_size bigint unsigned not null default 0 comment \"视频大小，单位为字节\",\n  create_time timestamp default current_timestamp,\n  update_time timestamp default current_timestamp on update current_timestamp\n);\n```\n\n作者：开发团队\n版本：2.0.0\n最后更新：2026-04-19",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "2.0.0"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8086",
+      "type": "string"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "test_phone",
+      "value": "13800138000",
+      "type": "string"
+    },
+    {
+      "key": "test_username",
+      "value": "admin",
+      "type": "string"
+    },
+    {
+      "key": "test_password",
+      "value": "123456",
+      "type": "string"
+    },
+    {
+      "key": "video_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "comment_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "user_id",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "00 - 通用",
+      "item": [
+        {
+          "name": "健康检查",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": ["{{base_url}}"],
+              "path": ["health"]
+            },
+            "description": {
+              "content": "## 健康检查\n\n检查服务器是否正常运行\n\n### 响应示例\n```json\n{\n  \"code\": 1,\n  \"msg\": \"OK\",\n  \"data\": {\n    \"status\": \"UP\",\n    \"timestamp\": \"2026-04-19T14:00:00\"\n  }\n}\n```",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "成功",
+              "originalRequest": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/health"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"OK\",\n  \"data\": {\n    \"status\": \"UP\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 - 用户模块",
+      "item": [
+        {
+          "name": "1.1 发送验证码",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{test_phone}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/user/code",
+              "host": ["{{base_url}}"],
+              "path": ["user", "code"]
+            },
+            "description": {
+              "content": "## 发送验证码\n\n向指定手机号发送登录验证码\n\n### 业务规则\n- 同一手机号 60 秒内只能发送一次\n- 验证码有效期 5 分钟\n- 验证码格式：6 位数字",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "发送成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"发送成功\",\n  \"data\": null\n}"
+            },
+            {
+              "name": "请求过于频繁",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 0,\n  \"msg\": \"请求过于频繁，请稍后再试\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "1.2 手机号验证码登录",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{test_phone}}\",\n  \"code\": \"123456\",\n  \"password\": \"{{test_password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/user/login",
+              "host": ["{{base_url}}"],
+              "path": ["user", "login"]
+            },
+            "description": {
+              "content": "## 手机号验证码登录\n\n### 业务规则\n- 验证码使用后失效\n- 用户不存在且有密码时自动注册\n- 返回 JWT Token",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "登录成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"登录成功\",\n  \"data\": \"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIiwiaWF0IjoxNjc3NDk0NDAwLCJleHAiOjE2Nzc1ODA4MDB9.abc123\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "1.3 用户名密码登录",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{test_username}}\",\n  \"password\": \"{{test_password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/user/login",
+              "host": ["{{base_url}}"],
+              "path": ["user", "login"]
+            },
+            "description": {
+              "content": "## 用户名密码登录\n\n### 响应数据\n返回 JWT Token，前端保存在 localStorage",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "登录成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"登录成功\",\n  \"data\": \"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...\"\n}"
+            },
+            {
+              "name": "用户不存在",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 0,\n  \"msg\": \"用户不存在\",\n  \"data\": null\n}"
+            },
+            {
+              "name": "密码错误",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 0,\n  \"msg\": \"密码错误\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "1.4 获取用户信息",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/user/info",
+              "host": ["{{base_url}}"],
+              "path": ["api", "user", "info"]
+            },
+            "description": {
+              "content": "## 获取用户信息\n\n### 响应数据\n| 字段 | 类型 | 说明 |\n|------|------|------|\n| id | long | 用户 ID |\n| username | string | 用户名 |\n| phone | string | 手机号 |\n| avatar | string | 头像 URL |\n| role | int | 角色：0-普通用户 1-管理员 |",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "获取成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"success\",\n  \"data\": {\n    \"id\": 1,\n    \"username\": \"admin\",\n    \"phone\": \"13800138000\",\n    \"avatar\": \"\",\n    \"role\": 1,\n    \"create_time\": \"2026-01-01T12:00:00\",\n    \"update_time\": \"2026-01-01T12:00:00\"\n  }\n}"
+            },
+            {
+              "name": "未授权",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 0,\n  \"msg\": \"未授权，请先登录\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "1.5 更新用户信息",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "PUT",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"avatar\": \"http://example.com/new-avatar.jpg\",\n  \"username\": \"newname\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/user/info",
+              "host": ["{{base_url}}"],
+              "path": ["api", "user", "info"]
+            },
+            "description": {
+              "content": "## 更新用户信息\n\n### 注意\n- 不能修改手机号\n- 修改密码需要单独接口",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "更新成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"更新成功\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "1.6 获取我的视频列表",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/user/videos?page=1&size=10&status=1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "user", "videos"],
+              "query": [
+                {"key": "page", "value": "1", "description": "页码，默认 1"},
+                {"key": "size", "value": "10", "description": "每页数量，默认 10"},
+                {"key": "status", "value": "1", "description": "状态：0-审核中 1-已发布 2-已下架"}
+              ]
+            },
+            "description": {
+              "content": "## 获取我的视频列表\n\n### 响应数据\n返回视频列表，字段与视频详情一致",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "获取成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"success\",\n  \"data\": [\n    {\n      \"id\": 1,\n      \"video_name\": \"我的视频\",\n      \"video\": \"/uploads/video.mp4\",\n      \"video_cover\": \"/uploads/cover.jpg\",\n      \"video_duration\": 180,\n      \"video_size\": 10485760,\n      \"play_count\": 1000,\n      \"liked_count\": 100,\n      \"comments_count\": 20,\n      \"collection_count\": 50,\n      \"status\": 1,\n      \"create_time\": \"2026-01-01T12:00:00\"\n    }\n  ],\n  \"total\": 10\n}"
+            }
+          ]
+        },
+        {
+          "name": "1.7 获取我的收藏列表",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/user/favorites?page=1&size=10",
+              "host": ["{{base_url}}"],
+              "path": ["api", "user", "favorites"],
+              "query": [
+                {"key": "page", "value": "1"},
+                {"key": "size", "value": "10"}
+              ]
+            },
+            "description": {
+              "content": "## 获取我的收藏列表\n\n### 说明\n- 需要登录\n- 返回收藏的视频列表\n- 需要 collection 表支持",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "获取成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"success\",\n  \"data\": [\n    {\n      \"id\": 1,\n      \"video_name\": \"收藏的视频\",\n      \"video\": \"/uploads/video.mp4\",\n      \"video_cover\": \"/uploads/cover.jpg\",\n      \"video_duration\": 180,\n      \"play_count\": 10000,\n      \"liked_count\": 500,\n      \"user_id\": 2,\n      \"username\": \"UP 主\"\n    }\n  ],\n  \"total\": 5\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - 视频模块",
+      "item": [
+        {
+          "name": "2.1 获取视频列表",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/video/list?page=1&size=12&sort=latest",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "list"],
+              "query": [
+                {"key": "page", "value": "1", "description": "页码，默认 1"},
+                {"key": "size", "value": "12", "description": "每页数量，默认 12"},
+                {"key": "sort", "value": "latest", "description": "排序：latest(最新)/hot(最热)/like(最多点赞)"}
+              ]
+            },
+            "description": {
+              "content": "## 获取视频列表\n\n### 注意\n- 删除了 category 参数（数据库无此字段）\n- 只返回已发布视频（status=1）\n\n### 响应数据\n| 字段 | 类型 | 说明 |\n|------|------|------|\n| id | long | 视频 ID |\n| video_name | string | 视频名称 |\n| video | string | 视频文件路径 |\n| video_cover | string | 封面路径 |\n| video_duration | int | 时长（秒） |\n| play_count | long | 播放量 |\n| liked_count | long | 点赞数 |\n| comments_count | long | 评论数 |\n| user_id | long | 作者 ID |\n| username | string | 作者名（关联查询） |\n| create_time | string | 发布时间 |",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "获取成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"success\",\n  \"data\": [\n    {\n      \"id\": 1,\n      \"video_name\": \"精彩视频\",\n      \"video\": \"/uploads/video.mp4\",\n      \"video_cover\": \"/uploads/cover.jpg\",\n      \"video_duration\": 180,\n      \"video_size\": 10485760,\n      \"play_count\": 10000,\n      \"liked_count\": 500,\n      \"comments_count\": 50,\n      \"collection_count\": 100,\n      \"user_id\": 1,\n      \"username\": \"UP 主\",\n      \"status\": 1,\n      \"create_time\": \"2026-01-01T12:00:00\"\n    }\n  ],\n  \"total\": 100\n}"
+            },
+            {
+              "name": "列表为空",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"success\",\n  \"data\": [],\n  \"total\": 0\n}"
+            }
+          ]
+        },
+        {
+          "name": "2.2 获取视频详情",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/video/{{video_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "{{video_id}}"]
+            },
+            "description": {
+              "content": "## 获取视频详情\n\n### 注意\n- 需要登录（验证用户权限）\n- 管理员可查看任意视频\n- 普通用户只能查看已发布视频和自己的视频",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "获取成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"success\",\n  \"data\": {\n    \"id\": 1,\n    \"video\": \"/uploads/video.mp4\",\n    \"video_cover\": \"/uploads/cover.jpg\",\n    \"video_name\": \"视频标题\",\n    \"video_duration\": 180,\n    \"video_size\": 10485760,\n    \"user_id\": 1,\n    \"username\": \"UP 主\",\n    \"user_avatar\": \"\",\n    \"play_count\": 10000,\n    \"liked_count\": 500,\n    \"comments_count\": 50,\n    \"collection_count\": 100,\n    \"forward_count\": 10,\n    \"status\": 1,\n    \"create_time\": \"2026-01-01T12:00:00\",\n    \"update_time\": \"2026-01-01T12:00:00\",\n    \"is_liked\": false,\n    \"is_collected\": false\n  }\n}"
+            },
+            {
+              "name": "视频不存在",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 0,\n  \"msg\": \"视频不存在\",\n  \"data\": null\n}"
+            },
+            {
+              "name": "无权限查看",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 0,\n  \"msg\": \"无权限查看此视频\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "2.3 上传视频",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "video",
+                  "type": "file",
+                  "description": "视频文件（MP4/AVI/MOV/MKV/WebM）"
+                },
+                {
+                  "key": "video_name",
+                  "value": "我的视频",
+                  "type": "text",
+                  "description": "视频标题（必填）"
+                },
+                {
+                  "key": "video_cover",
+                  "type": "file",
+                  "description": "封面图片（可选）"
+                },
+                {
+                  "key": "remark",
+                  "value": "",
+                  "type": "text",
+                  "description": "备注（可选）"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/video/upload",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "upload"]
+            },
+            "description": {
+              "content": "## 上传视频\n\n### 业务规则\n- 需要登录\n- 自动获取视频时长和文件大小\n- 默认状态为 0（审核中）\n- 管理员上传直接设为 1（已发布）",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "上传成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"上传成功\",\n  \"data\": {\n    \"id\": 1,\n    \"video\": \"/uploads/2026/04/19/xxx.mp4\",\n    \"video_cover\": \"/uploads/2026/04/19/xxx.jpg\",\n    \"video_name\": \"我的视频\",\n    \"video_duration\": 180,\n    \"video_size\": 10485760,\n    \"status\": 0,\n    \"create_time\": \"2026-04-19T14:00:00\"\n  }\n}"
+            },
+            {
+              "name": "未授权",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 0,\n  \"msg\": \"请先登录\",\n  \"data\": null\n}"
+            },
+            {
+              "name": "文件格式不支持",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 0,\n  \"msg\": \"不支持的视频格式\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "2.4 删除视频",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/video/{{video_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "{{video_id}}"]
+            },
+            "description": {
+              "content": "## 删除视频\n\n### 业务规则\n- 只能删除自己的视频\n- 管理员可以删除任何视频\n- 同时删除物理文件",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "删除成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"删除成功\",\n  \"data\": null\n}"
+            },
+            {
+              "name": "视频不存在",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 0,\n  \"msg\": \"视频不存在\",\n  \"data\": null\n}"
+            },
+            {
+              "name": "无权限",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 0,\n  \"msg\": \"无权限删除此视频\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "2.5 更新视频信息",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "PUT",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"video_name\": \"新的视频标题\",\n  \"video_cover\": \"/uploads/new-cover.jpg\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/video/{{video_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "{{video_id}}"]
+            },
+            "description": {
+              "content": "## 更新视频信息\n\n### 注意\n- 不能修改视频文件本身\n- 只能修改自己的视频",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "更新成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"更新成功\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "2.6 点赞视频",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/video/{{video_id}}/like",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "{{video_id}}", "like"]
+            },
+            "description": {
+              "content": "## 点赞视频\n\n### 业务规则\n- 需要登录\n- 重复点赞会取消点赞\n- 更新 liked_count 计数",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "点赞成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"点赞成功\",\n  \"data\": {\n    \"is_liked\": true,\n    \"liked_count\": 501\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "2.7 取消点赞",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/video/{{video_id}}/like",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "{{video_id}}", "like"]
+            },
+            "description": {
+              "content": "## 取消点赞",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "取消成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"取消成功\",\n  \"data\": {\n    \"is_liked\": false,\n    \"liked_count\": 500\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "2.8 收藏视频",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/video/{{video_id}}/collect",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "{{video_id}}", "collect"]
+            },
+            "description": {
+              "content": "## 收藏视频\n\n### 业务规则\n- 需要登录\n- 需要 collection 表支持\n- 更新 collection_count 计数",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "收藏成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"收藏成功\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "2.9 取消收藏",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/video/{{video_id}}/collect",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "{{video_id}}", "collect"]
+            },
+            "description": {
+              "content": "## 取消收藏",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "取消成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"取消成功\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "2.10 搜索视频",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/video/search?keyword=keyword&page=1&size=12",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "search"],
+              "query": [
+                {"key": "keyword", "value": "keyword", "description": "搜索关键词（匹配 video_name）"},
+                {"key": "page", "value": "1"},
+                {"key": "size", "value": "12"}
+              ]
+            },
+            "description": {
+              "content": "## 搜索视频\n\n### 说明\n- 只搜索已发布视频\n- 支持模糊匹配 video_name",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "搜索成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"success\",\n  \"data\": [\n    {\n      \"id\": 1,\n      \"video_name\": \"搜索到的视频\",\n      \"video\": \"/uploads/video.mp4\",\n      \"video_cover\": \"/uploads/cover.jpg\",\n      \"video_duration\": 180,\n      \"play_count\": 5000,\n      \"liked_count\": 200,\n      \"user_id\": 1,\n      \"username\": \"UP 主\",\n      \"create_time\": \"2026-01-01T12:00:00\"\n    }\n  ],\n  \"total\": 10\n}"
+            }
+          ]
+        },
+        {
+          "name": "2.11 增加播放量",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/video/{{video_id}}/play",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "{{video_id}}", "play"]
+            },
+            "description": {
+              "content": "## 增加播放量\n\n### 说明\n- 用户观看视频时调用\n- 每次调用 play_count + 1\n- 需要防刷（同一用户短时间内只计一次）",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"success\",\n  \"data\": {\n    \"play_count\": 10001\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - 评论模块",
+      "item": [
+        {
+          "name": "3.1 发表评论",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"这是评论内容，支持中文\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/video/{{video_id}}/comment",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "{{video_id}}", "comment"]
+            },
+            "description": {
+              "content": "## 发表评论\n\n### 业务规则\n- 需要登录\n- 更新视频 comments_count\n- 需要 comment 表支持",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "评论成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"评论成功\",\n  \"data\": {\n    \"id\": 1,\n    \"content\": \"这是评论内容\",\n    \"user_id\": 1,\n    \"username\": \"用户名\",\n    \"user_avatar\": \"\",\n    \"liked_count\": 0,\n    \"create_time\": \"2026-01-01T12:00:00\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "3.2 获取评论列表",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/video/{{video_id}}/comments?page=1&size=20",
+              "host": ["{{base_url}}"],
+              "path": ["api", "video", "{{video_id}}", "comments"],
+              "query": [
+                {"key": "page", "value": "1"},
+                {"key": "size", "value": "20"}
+              ]
+            },
+            "description": {
+              "content": "## 获取评论列表\n\n### 响应数据\n| 字段 | 类型 | 说明 |\n|------|------|------|\n| id | long | 评论 ID |\n| content | string | 评论内容 |\n| user_id | long | 用户 ID |\n| username | string | 用户名 |\n| user_avatar | string | 用户头像 |\n| liked_count | long | 点赞数 |\n| parent_id | long | 父评论 ID（回复时有值） |\n| create_time | string | 评论时间 |",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "获取成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"success\",\n  \"data\": [\n    {\n      \"id\": 1,\n      \"content\": \"这是评论内容\",\n      \"user_id\": 1,\n      \"username\": \"用户名\",\n      \"user_avatar\": \"\",\n      \"liked_count\": 10,\n      \"parent_id\": null,\n      \"create_time\": \"2026-01-01T12:00:00\"\n    }\n  ],\n  \"total\": 50\n}"
+            }
+          ]
+        },
+        {
+          "name": "3.3 点赞评论",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/comment/{{comment_id}}/like",
+              "host": ["{{base_url}}"],
+              "path": ["api", "comment", "{{comment_id}}", "like"]
+            },
+            "description": {
+              "content": "## 点赞评论",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "点赞成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"点赞成功\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "3.4 删除评论",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/comment/{{comment_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "comment", "{{comment_id}}"]
+            },
+            "description": {
+              "content": "## 删除评论\n\n### 业务规则\n- 只能删除自己的评论\n- 管理员可以删除任何评论\n- 更新视频 comments_count",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "删除成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"删除成功\",\n  \"data\": null\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - 管理后台",
+      "item": [
+        {
+          "name": "4.1 获取统计数据",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/stats",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "stats"]
+            },
+            "description": {
+              "content": "## 获取统计数据\n\n### 需要管理员权限\n\n### 响应数据\n| 字段 | 类型 | 说明 |\n|------|------|------|\n| video_count | long | 视频总数 |\n| user_count | long | 用户总数 |\n| comment_count | long | 评论总数 |\n| total_play_count | long | 总播放量 |",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "获取成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"success\",\n  \"data\": {\n    \"video_count\": 100,\n    \"user_count\": 500,\n    \"comment_count\": 2000,\n    \"total_play_count\": 1000000\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "4.2 视频管理列表",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/videos?page=1&size=10&status=0&keyword=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "videos"],
+              "query": [
+                {"key": "page", "value": "1"},
+                {"key": "size", "value": "10"},
+                {"key": "status", "value": "0", "description": "状态筛选"},
+                {"key": "keyword", "value": "", "description": "搜索关键词"}
+              ]
+            },
+            "description": {
+              "content": "## 视频管理列表\n\n### 需要管理员权限",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "获取成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"success\",\n  \"data\": [\n    {\n      \"id\": 1,\n      \"video_name\": \"待审核视频\",\n      \"video\": \"/uploads/video.mp4\",\n      \"video_cover\": \"/uploads/cover.jpg\",\n      \"video_duration\": 180,\n      \"video_size\": 10485760,\n      \"user_id\": 2,\n      \"username\": \"用户上传\",\n      \"play_count\": 0,\n      \"liked_count\": 0,\n      \"comments_count\": 0,\n      \"status\": 0,\n      \"create_time\": \"2026-04-19T14:00:00\"\n    }\n  ],\n  \"total\": 10\n}"
+            }
+          ]
+        },
+        {
+          "name": "4.3 审核视频",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "PUT",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": 1\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/videos/{{video_id}}/status",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "videos", "{{video_id}}", "status"]
+            },
+            "description": {
+              "content": "## 审核视频\n\n### 业务规则\n- 需要管理员权限\n- 只能审核状态为 0（审核中）的视频",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "审核成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"审核成功\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "4.4 用户管理列表",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/users?page=1&size=10&keyword=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "users"],
+              "query": [
+                {"key": "page", "value": "1"},
+                {"key": "size", "value": "10"},
+                {"key": "keyword", "value": "", "description": "搜索关键词"}
+              ]
+            },
+            "description": {
+              "content": "## 用户管理列表\n\n### 需要管理员权限",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "获取成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"success\",\n  \"data\": [\n    {\n      \"id\": 1,\n      \"username\": \"admin\",\n      \"phone\": \"13800138000\",\n      \"avatar\": \"\",\n      \"role\": 1,\n      \"video_count\": 10,\n      \"create_time\": \"2026-01-01T12:00:00\"\n    }\n  ],\n  \"total\": 500\n}"
+            }
+          ]
+        },
+        {
+          "name": "4.5 修改用户角色",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "PUT",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": 1\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/users/{{user_id}}/role",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "users", "{{user_id}}", "role"]
+            },
+            "description": {
+              "content": "## 修改用户角色\n\n### 请求参数\n| 参数 | 类型 | 必填 | 说明 |\n|------|------|------|------|\n| role | int | 是 | 角色：0-普通用户 1-管理员 |",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "修改成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"修改成功\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "4.6 评论管理列表",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/comments?page=1&size=10&keyword=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "comments"],
+              "query": [
+                {"key": "page", "value": "1"},
+                {"key": "size", "value": "10"},
+                {"key": "keyword", "value": "", "description": "搜索关键词"}
+              ]
+            },
+            "description": {
+              "content": "## 评论管理列表\n\n### 需要管理员权限",
+              "type": "text/markdown"
+            }
+          },
+          "response": [
+            {
+              "name": "获取成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 1,\n  \"msg\": \"success\",\n  \"data\": [\n    {\n      \"id\": 1,\n      \"content\": \"评论内容\",\n      \"user_id\": 1,\n      \"username\": \"用户名\",\n      \"video_id\": 1,\n      \"video_title\": \"视频标题\",\n      \"liked_count\": 10,\n      \"create_time\": \"2026-01-01T12:00:00\"\n    }\n  ],\n  \"total\": 2000\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

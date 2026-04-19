@@ -14,6 +14,7 @@ public class JsonUtil {
     private static final Logger logger = Logger.getLogger(JsonUtil.class.getName());
 
     static {
+        //忽略未知属性（PS:我之前没配置的时候是怎么跑起来的）
         mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     }
 
