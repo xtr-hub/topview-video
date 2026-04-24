@@ -4,14 +4,14 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
-
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 
 public class JsonUtil {
     private static final ObjectMapper mapper = new ObjectMapper();
 
-    private static final Logger logger = Logger.getLogger(JsonUtil.class.getName());
+    private static final Logger logger = LoggerFactory.getLogger(JsonUtil.class);
 
     static {
         //忽略未知属性（PS:我之前没配置的时候是怎么跑起来的）
@@ -35,7 +35,7 @@ public class JsonUtil {
             String json = mapper.writeValueAsString(resource);
             mapper.readerForUpdating(target).readValue(json);
         } catch (JsonProcessingException e) {
-            logger.warning("对象拷贝失败: " + e.getMessage());
+            logger.warn("对象拷贝失败: {}", e.getMessage());
         }
     }
 

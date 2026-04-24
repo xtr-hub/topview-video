@@ -5,12 +5,17 @@ import com.topview.core.BeanFactory;
 import com.topview.model.AbstractController;
 import com.topview.model.BeanDefinition;
 import com.topview.model.HttpUrl;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.*;
 import java.util.*;
 
 public class DefaultListableBeanFactory implements BeanFactory {
+    
+    private static final Logger logger = LoggerFactory.getLogger(DefaultListableBeanFactory.class);
+    
     //核心中的核心，管理所有Bean类的大手子
     private final Map<String, BeanDefinition> beanDefinitionMap;
     //单例缓存,用于存放已经实例化的对象
@@ -38,12 +43,17 @@ public class DefaultListableBeanFactory implements BeanFactory {
 
         //先看单例缓存中有没有
         if(singletonCache.containsKey(name)) {
+            logger.debug("从缓存中获取Bean: {}", name);
             return singletonCache.get(name);
         }
         //进入创建流程
-        if(creatingBeans.contains(name)) throw new RuntimeException("循环依赖啦！");
+        if(creatingBeans.contains(name)) {
+            logger.error("检测到循环依赖: {}", name);
+            throw new RuntimeException("循环依赖啦！");
+        }
         //加入创建中的bean
         creatingBeans.add(name);
+        logger.debug("开始创建Bean: {}", name);
         BeanDefinition beanDefinition = beanDefinitionMap.get(name);
         return getBean(beanDefinition);
     }
@@ -56,19 +66,24 @@ public class DefaultListableBeanFactory implements BeanFactory {
         }
 
         try {
+            logger.debug("实例化Bean: {}, 类型: {}", name, beanDefinition.getBeanClass().getName());
             Object object = beanDefinition.getBeanClass().getDeclaredConstructor().newInstance();
             //如果有需要处理的方法或字段就进行特殊处理
             //检查Autowired
             if(!beanDefinition.getAutowiredFields().isEmpty()){
+                logger.debug("为Bean {} 注入依赖，共 {} 个字段", name, beanDefinition.getAutowiredFields().size());
                 autowired(object, beanDefinition);//!!!!
             }
             //检查bean
             if(beanDefinition.getBeanType().equals(BeanDefinition.BeanType.CONFIG)){
+                logger.debug("处理配置类Bean: {}", name);
                 createBean(beanDefinition, object);
             }
             singletonCache.put(name, object);
+            logger.debug("Bean创建完成并放入缓存: {}", name);
             return object;
         } catch (InstantiationException | IllegalAccessException | NoSuchMethodException | InvocationTargetException e) {
+            logger.error("创建Bean失败: {}", name, e);
             throw new RuntimeException(e);
         }finally {
             //移出创建区
@@ -85,10 +100,14 @@ public class DefaultListableBeanFactory implements BeanFactory {
                 throw new IllegalArgumentException("@Bean注解的方法不支持参数传递");
             if(Modifier.isStatic(method.getModifiers()))
                 throw new IllegalAccessException("@Bean注解的方法不能是静态方法");
+            logger.debug("执行@Bean方法: {}", method.getName());
             Object configBean = method.invoke(object);
-            if(configBean == null) System.err.println("@Bean注解的方法没有正确装配");
+            if(configBean == null) {
+                logger.warn("@Bean注解的方法没有正确装配: {}", method.getName());
+            }
             if (configBean != null) {
                 singletonCache.put(configBean.getClass().getSimpleName(), configBean);//坑！getSimpleName()会返回实现类类名，而不是接口类名
+                logger.debug("@Bean创建的Bean已缓存: {}", configBean.getClass().getSimpleName());
             }
         }
     }
@@ -97,21 +116,29 @@ public class DefaultListableBeanFactory implements BeanFactory {
      * 创建所有需要的类的单例缓存
      */
     public void preInstantiateSingletons(){
+        logger.info("开始预实例化所有单例Bean");
         //先实例化所有配置类确保@Bean方法先执行，必须这么做！因为如果其他类依赖这个东西，又因为注册表没有这个，那就无法正常注入！
+        int configCount = 0;
         for (Map.Entry<String, BeanDefinition> entry : beanDefinitionMap.entrySet()) {
             BeanDefinition beanDefinition = entry.getValue();
             if(beanDefinition != null && beanDefinition.getBeanType() == BeanDefinition.BeanType.CONFIG) {
+                logger.debug("优先实例化配置类: {}", entry.getKey());
                 getBean(entry.getKey());
+                configCount++;
             }
         }
+        logger.info("配置类实例化完成，共 {} 个", configCount);
         
         // 再实例化其他 bean
+        int otherCount = 0;
         for (Map.Entry<String, BeanDefinition> entry : beanDefinitionMap.entrySet()) {
             BeanDefinition beanDefinition = entry.getValue();
             if(beanDefinition != null && beanDefinition.getBeanType() != BeanDefinition.BeanType.CONFIG) {
                 getBean(entry.getKey());
+                otherCount++;
             }
         }
+        logger.info("其他Bean实例化完成，共 {} 个", otherCount);
     }
 
     /**
@@ -126,16 +153,19 @@ public class DefaultListableBeanFactory implements BeanFactory {
         if (fieldClazz == null || fieldClazz.isEmpty()) return true;
         for (Field field : fieldClazz) {
             //注意，field.getName()返回的是字段变量名而非类型名称
+            logger.debug("注入字段: {} 到 {}", field.getName(), object.getClass().getSimpleName());
             Object dependency = getBean(field.getType());//递归点
             if(dependency != null){
                 field.setAccessible(true);
                 try {
                     field.set(object, dependency);
+                    logger.debug("成功注入字段: {}", field.getName());
                 } catch (IllegalAccessException e) {
+                    logger.error("字段注入失败: {}", field.getName(), e);
                     throw new RuntimeException(e);
                 }
             }else{
-                System.err.println(object.getClass().getSimpleName() + "的某个依赖没有成功注入");
+                logger.warn("{}的依赖注入失败: {}", object.getClass().getSimpleName(), field.getName());
             }
         }
         return true;

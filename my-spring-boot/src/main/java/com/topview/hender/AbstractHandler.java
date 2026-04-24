@@ -7,6 +7,8 @@ import com.topview.annotation.RequestBody;
 import com.topview.model.AbstractController;
 import com.topview.model.HttpUrl;
 import com.topview.util.JsonUtil;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -24,6 +26,8 @@ import static java.net.URLDecoder.decode;
  * 路由器,负责分发url
  */
 public class AbstractHandler implements HttpHandler {
+    
+    private static final Logger logger = LoggerFactory.getLogger(AbstractHandler.class);
 
     private AbstractController controller;
 
@@ -37,9 +41,12 @@ public class AbstractHandler implements HttpHandler {
     public void handle(HttpExchange exchange) throws IOException {
         String requestMethod = exchange.getRequestMethod();
         String path = exchange.getRequestURI().getPath();
+        
+        logger.debug("收到请求: {} {}", requestMethod, path);
 
         HttpUrl.Type type = convertToHttpUrlType(requestMethod);
         if (type == null) {
+            logger.warn("不支持的请求方法: {}", requestMethod);
             sendResponse(exchange, 405, "Method Not Allowed", "text/plain");
             return;
         }
@@ -48,9 +55,12 @@ public class AbstractHandler implements HttpHandler {
         Method targetMethod = controller.getMethod(requestUrl);
 
         if (targetMethod == null) {
+            logger.warn("未找到匹配的处理器: {}", path);
             sendResponse(exchange, 404, "Not Found", "text/plain");
             return;
         }
+        
+        logger.debug("匹配到处理方法: {}.{}", targetMethod.getDeclaringClass().getSimpleName(), targetMethod.getName());
 
         HttpUrl matchedUrl = findMatchedUrl(requestUrl);
         Map<String, String> pathParams = extractPathParams(path, matchedUrl);
@@ -66,8 +76,10 @@ public class AbstractHandler implements HttpHandler {
                 result = targetMethod.invoke(targetController);
             }
             String response = JsonUtil.toJson(result);
+            logger.debug("请求处理成功，返回结果");
             sendResponse(exchange, 200, response, "application/json");
         } catch (Exception e) {
+            logger.error("请求处理失败: {}", path, e);
             sendResponse(exchange, 500, "Internal Server Error", "text/plain");
         }
     }

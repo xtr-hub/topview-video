@@ -3,6 +3,8 @@ package com.topview.utils;
 import com.sun.net.httpserver.HttpExchange;
 import com.topview.result.FilePart;
 import com.topview.result.ParseResult;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -11,13 +13,18 @@ import java.nio.charset.StandardCharsets;
  * 手动解析multipart/from-data文件上传格式，我去，之前以为http协议简单，原来是spring帮我抗下了所有，真自己手动写就知错了
  */
 public class MultipartParser {
+    
+    private static final Logger logger = LoggerFactory.getLogger(MultipartParser.class);
+    
     /**
      * 解析结果
      */
     public static ParseResult parse(HttpExchange exchange) throws IOException {
+        logger.info("开始解析multipart/form-data请求");
         //先校验是不是文件上传请求
         String contentType = exchange.getRequestHeaders().getFirst("Content-Type");
         if (contentType == null || !contentType.startsWith("multipart/form-data")) {//是form而不是from
+            logger.warn("请求类型不是multipart/form-data: {}", contentType);
             throw new IllegalArgumentException("请传入文件上传的请求");
         }
         /*
@@ -38,13 +45,16 @@ public class MultipartParser {
          */
         //先从请求头获取分隔符
         String boundary = contentType.split("boundary=")[1].replace("\"", "").trim();//有一些浏览器会带上引号（ai是这么说的，我反正没遇到这个情况）
+        logger.debug("解析到boundary: {}", boundary);
         byte[] boundaryBytes = ("--" + boundary).getBytes(StandardCharsets.UTF_8);
         //获取请求体
         byte[] allBytes = exchange.getRequestBody().readAllBytes();
+        logger.debug("读取请求体大小: {} 字节", allBytes.length);
 
         ParseResult result = new ParseResult();
         //解析
         int pos = 0;
+        int partCount = 0;
         while (pos < allBytes.length) {
             int boundaryStart = findBoundary(allBytes, boundaryBytes, pos);
             if (boundaryStart == -1) break;
@@ -86,16 +96,20 @@ public class MultipartParser {
             if (filename == null) {
                 String content = new String(partBytes, contentStart, contentEnd - contentStart, StandardCharsets.UTF_8);
                 result.getFields().put(name, content.trim());//不能用toString否则会保留空格
+                logger.debug("解析到表单字段: {}", name);
             } else {
                 byte[] fileData = new byte[contentEnd - contentStart];
                 System.arraycopy(partBytes, contentStart, fileData, 0, fileData.length);
 
                 String contentTypeHeader = extractContentType(header);
                 result.getFiles().put(name, new FilePart(filename, contentTypeHeader, fileData));
+                logger.debug("解析到文件: {}, 大小: {} 字节", filename, fileData.length);
+                partCount++;
             }
 
             pos = nextBoundary;
         }
+        logger.info("解析完成，共解析 {} 个字段，{} 个文件", result.getFields().size(), partCount);
         return result;
     }
 

@@ -4,6 +4,8 @@ import com.topview.session.SqlSession;
 import com.topview.session.SqlSessionFactory;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.InputStream;
 import java.sql.Connection;
@@ -14,17 +16,21 @@ import java.util.function.Function;
 
 // 数据库管理类，负责数据库的连接、断开、执行SQL语句等
 public class DatabaseManager {
+    
+    private static final Logger logger = LoggerFactory.getLogger(DatabaseManager.class);
 
     private static final String CONFIG_FILE = "hikari.properties";
     private static HikariDataSource dataSource;
 
     static {
         try {
+            logger.info("正在初始化数据库连接池...");
             Properties p = new Properties();
 
             try (InputStream is = DatabaseManager.class.getClassLoader().getResourceAsStream(CONFIG_FILE)) {
                 if (is != null) {
                     p.load(is);
+                    logger.debug("成功加载配置文件: {}", CONFIG_FILE);
                 } else {
                     throw new RuntimeException("配置文件不存在");
                 }
@@ -66,19 +72,22 @@ public class DatabaseManager {
             }
 
             dataSource = new HikariDataSource(config);
+            logger.info("数据库连接池初始化成功");
         } catch (Exception e) {
-            System.err.println("警告: 数据库连接池初始化失败 - " + e.getMessage());
+            logger.error("数据库连接池初始化失败", e);
         }
     }
 
     // 从连接池获取连接
     public static Connection getConnection() throws SQLException {
+        logger.debug("从连接池获取数据库连接");
         return dataSource.getConnection();
     }
 
     //关闭连接池
     public static void closeDataSource() {
         if (dataSource != null || !dataSource.isClosed()) {
+            logger.info("关闭数据库连接池");
             dataSource.close();
         }
     }
@@ -86,25 +95,31 @@ public class DatabaseManager {
     //释放连接
     public static void releaseConnection(Connection connection) throws SQLException {
         if (connection != null && !connection.isClosed()) {
+            logger.debug("释放数据库连接");
             connection.close();
         }
     }
 
     public static <T> T executeWithSession(SqlSessionFactory factory, Function<SqlSession, T> action) {
+        logger.debug("开始执行数据库操作（带返回值）");
         SqlSession sqlSession = factory.getSqlSession();
         try {
             T result = action.apply(sqlSession);
             sqlSession.commit();
+            logger.debug("数据库操作成功，已提交事务");
             return result;
         } catch (Exception e) {
+            logger.error("数据库操作失败，回滚事务", e);
             sqlSession.rollback();
             throw new RuntimeException("数据库操作失败", e);
         } finally {
             sqlSession.close();
+            logger.debug("数据库会话已关闭");
         }
     }
 
     public static void executeWithSession(SqlSessionFactory factory, Consumer<SqlSession> action) {
+        logger.debug("开始执行数据库操作（无返回值）");
         executeWithSession(factory, session -> {
             action.accept(session);
             return null;

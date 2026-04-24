@@ -9,6 +9,8 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.topview.annotation.Results;
 import com.topview.binding.MapperMethod;
@@ -18,6 +20,8 @@ import com.topview.binding.MapperMethod.SqlCommandType;
  * SQL 执行器，负责执行 SQL 语句并将结果映射到 Java 对象
  */
 public class SqlExecutor {
+    
+    private static final Logger logger = LoggerFactory.getLogger(SqlExecutor.class);
 
     /**
      * 执行查询，返回单个对象
@@ -25,14 +29,18 @@ public class SqlExecutor {
     public <T> T queryForObject(Connection connection, MapperMethod mapperMethod, Object[] params, Class<T> resultType)
             throws SQLException {
         String sql = mapperMethod.getSql();
+        logger.debug("执行查询（单对象）: {}", sql);
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             setParameters(statement, params);
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (resultSet.next()) {
-                    return mapResultSet(resultSet, resultType, mapperMethod.getResults());
+                    T result = mapResultSet(resultSet, resultType, mapperMethod.getResults());
+                    logger.debug("查询成功，返回对象: {}", resultType.getSimpleName());
+                    return result;
                 }
             }
         }
+        logger.debug("查询结果为空");
         return null;
     }
 
@@ -43,6 +51,7 @@ public class SqlExecutor {
             Class<T> resultType)
             throws SQLException {
         String sql = mapperMethod.getSql();
+        logger.debug("执行查询（列表）: {}", sql);
         List<T> list = new ArrayList<>();
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             setParameters(statement, params);
@@ -52,6 +61,7 @@ public class SqlExecutor {
                 }
             }
         }
+        logger.debug("查询成功，返回 {} 条记录", list.size());
         return list;
     }
 
@@ -60,6 +70,7 @@ public class SqlExecutor {
      */
     public int update(Connection connection, MapperMethod mapperMethod, Object[] params) throws SQLException {
         String sql = mapperMethod.getSql();
+        logger.debug("执行更新操作: {}", sql);
         try (PreparedStatement statement = connection.prepareStatement(sql, PreparedStatement.RETURN_GENERATED_KEYS)) {
             setParameters(statement, params);
             if (mapperMethod.getSqlCommandType() == SqlCommandType.INSERT && mapperMethod.getOptions() != null) {
@@ -70,13 +81,15 @@ public class SqlExecutor {
                         Field field = params[0].getClass().getDeclaredField("id");
                         field.setAccessible(true);
                         field.set(params[0], key);
+                        logger.debug("插入成功，生成主键: {}", key);
                     }
                 } catch (NoSuchFieldException | SecurityException | IllegalArgumentException | IllegalAccessException e) {
-                    // TODO Auto-generated catch block
-                    e.printStackTrace();
+                    logger.warn("获取生成的主键失败", e);
                 }
             }
-            return statement.executeUpdate();
+            int rows = statement.executeUpdate();
+            logger.debug("更新操作完成，影响行数: {}", rows);
+            return rows;
         }
     }
 

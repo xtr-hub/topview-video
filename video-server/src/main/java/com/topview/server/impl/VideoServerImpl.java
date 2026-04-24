@@ -19,9 +19,13 @@ import java.io.RandomAccessFile;
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Service
 public class VideoServerImpl implements VideoServer {
+    
+    private static final Logger logger = LoggerFactory.getLogger(VideoServerImpl.class);
 
     public static final String BASE_URL = "http://localhost:8086";
     public static final String IMAGE_PATH = "uploads/covers/";
@@ -32,19 +36,28 @@ public class VideoServerImpl implements VideoServer {
     @Override
     public Result<UploadVO> upload(ParseResult parse) {
         Long userId = BaseContext.getCurrentId();
-        if (userId == null) return Result.error("请先登录");
+        if (userId == null) {
+            logger.warn("未获取到当前用户ID");
+            return Result.error("请先登录");
+        }
         
+        logger.info("开始处理视频上传，用户ID: {}", userId);
         Map<String, String> fields = parse.getFields();
         Map<String, FilePart> files = parse.getFiles();
         UploadVO uploadVO = new UploadVO();
         String videoName = fields.get("video_name");
-        if (videoName == null) return Result.error("请上传视频名字");
+        if (videoName == null) {
+            logger.warn("视频名字为空");
+            return Result.error("请上传视频名字");
+        }
         uploadVO.setVideoName(videoName);
+        logger.debug("视频名称: {}", videoName);
         FilePart videoCover = files.get("video_cover");
         if (videoCover != null) {
             byte[] coverData = videoCover.getData();
             if (coverData != null && coverData.length > 0) {
                 if (videoCover.getContentType() == null || !videoCover.getContentType().startsWith("image")) {
+                    logger.warn("视频封面不是图片格式");
                     return Result.error("传过来的视频封面不是图片");
                 }
                 String coverExt = getSafeExtension(videoCover.getFilename(), ".jpg");
@@ -52,20 +65,32 @@ public class VideoServerImpl implements VideoServer {
                 try {
                     FileUtil.write(coverData, IMAGE_PATH, coverUuid);
                     uploadVO.setVideoCover(BASE_URL + "/static/covers/" + coverUuid);
+                    logger.debug("视频封面保存成功: {}", coverUuid);
                 } catch (IOException e) {
+                    logger.error("封面保存失败", e);
                     return Result.error("封面保存失败: " + e.getMessage());
                 }
             }
         }
         FilePart video = files.get("video");
-        if (video == null) return Result.error("请传过来视频文件");
-        if(video.getContentType() == null || !video.getContentType().startsWith("video")) return Result.error("请传过来合适格式的文件");
+        if (video == null) {
+            logger.warn("未传过来视频文件");
+            return Result.error("请传过来视频文件");
+        }
+        if(video.getContentType() == null || !video.getContentType().startsWith("video")) {
+            logger.warn("文件格式不正确: {}", video.getContentType());
+            return Result.error("请传过来合适格式的文件");
+        }
         byte[] videoData = video.getData();
-        if(videoData == null || videoData.length == 0) return Result.error("文件不存在");
+        if(videoData == null || videoData.length == 0) {
+            logger.warn("视频文件为空");
+            return Result.error("文件不存在");
+        }
         String videoExt = getSafeExtension(video.getFilename(), ".mp4");
         String videoUuid = UUID.nameUUIDFromBytes(videoData) + videoExt;
         try {
             FileUtil.write(videoData, VIDEO_PATH, videoUuid);
+            logger.debug("视频文件保存成功: {}", videoUuid);
             
             File videoFile = new File(VIDEO_PATH + videoUuid);
             int duration = getVideoDuration(videoFile);
@@ -75,7 +100,9 @@ public class VideoServerImpl implements VideoServer {
             uploadVO.setVideoDuration(duration);
             uploadVO.setVideoSize((int) fileSize);
             uploadVO.setStatus(0);
+            logger.debug("视频信息提取完成，时长: {}秒，大小: {}字节", duration, fileSize);
         } catch (IOException e) {
+            logger.error("视频保存失败", e);
             return Result.error("视频保存失败: " + e.getMessage());
         }
         Video newVideo = new Video();
@@ -84,7 +111,9 @@ public class VideoServerImpl implements VideoServer {
         LocalDateTime now = LocalDateTime.now();
         newVideo.setCreateTime(now);
         newVideo.setUpdateTime(now);
+        logger.debug("准备插入数据库");
         videoMapper.insert(newVideo);
+        logger.info("视频上传成功，视频ID: {}", newVideo.getId());
         return Result.success(uploadVO);
     }
     
@@ -101,6 +130,7 @@ public class VideoServerImpl implements VideoServer {
         try (RandomAccessFile raf = new RandomAccessFile(videoFile, "r")) {
             return parseMP4Duration(raf);
         } catch (Exception e) {
+            logger.warn("获取视频时长失败", e);
             System.err.println("获取视频时长失败: " + e.getMessage());
             return 0;
         }

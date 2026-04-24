@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.topview.annotation.Column;
 import com.topview.annotation.Entity;
@@ -18,6 +20,9 @@ import com.topview.session.SqlSession;
 
 // 一个 mapper 接口对应一个代理类，对应一个链接
 public class MapperProxy<T> implements InvocationHandler {
+    
+    private static final Logger logger = LoggerFactory.getLogger(MapperProxy.class);
+    
     // mapper 接口
     private final Class<T> mapperInterface;
     // sql 具体操作类
@@ -35,38 +40,54 @@ public class MapperProxy<T> implements InvocationHandler {
         if (methodName.equals("toString") || methodName.equals("hashCode") || methodName.equals("equals")) {
             return method.invoke(this, args);
         }
+        
+        logger.debug("调用Mapper方法: {}.{}", mapperInterface.getSimpleName(), methodName);
+        
         // 转换 method 为 MapperMethod
         MapperMethod mapperMethod = new MapperMethod(method);
         MapperMethod.SqlCommandType type = mapperMethod.getSqlCommandType();
+        logger.debug("SQL命令类型: {}", type);
 
         // 如果参数只有一个并且没有给注解，那就认为是封装的对象,进行解封装
         if(args != null && args.length == 1){
             Object param = args[0];
             if(param != null && !param.getClass().isAnnotationPresent(Param.class)){
                 if(param.getClass().isAnnotationPresent(Entity.class)){
+                    logger.debug("检测到@Entity注解，按@Column提取字段");
                     args = extractFieldsByColumnAnnotation(param, mapperMethod.getSql());
                 } else {
+                    logger.debug("按所有字段提取参数");
                     args = getAllFields(param);
                 }
             }
         }
 
         // 根据 SQL 类型执行不同的操作
+        Object result;
         switch (type) {
             case SELECT:
                 // 根据返回类型决定调用 selectOne 还是 selectList
                 if (method.getReturnType() == List.class) {
-                    return sqlSession.selectList(mapperMethod, args);
+                    logger.debug("执行查询列表");
+                    result = sqlSession.selectList(mapperMethod, args);
                 } else {
-                    return sqlSession.selectOne(mapperMethod, args);
+                    logger.debug("执行查询单对象");
+                    result = sqlSession.selectOne(mapperMethod, args);
                 }
+                break;
             case INSERT:
             case UPDATE:
             case DELETE:
-                return sqlSession.update(mapperMethod, args);
+                logger.debug("执行更新操作");
+                result = sqlSession.update(mapperMethod, args);
+                break;
             default:
+                logger.error("未知的 SQL 命令类型：{}", type);
                 throw new RuntimeException("未知的 SQL 命令类型：" + type);
         }
+        
+        logger.debug("Mapper方法执行完成");
+        return result;
     }
     
     private static Object[] extractFieldsByColumnAnnotation(Object obj, String sql) {

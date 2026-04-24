@@ -5,6 +5,8 @@ import com.topview.annotation.Component;
 import com.topview.annotation.Filters;
 import com.topview.model.BeanDefinition;
 import com.topview.util.FileUtil;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
@@ -17,6 +19,8 @@ import java.util.Map;
  * 扫描组件，封装进BeanDefinition
  */
 public class ClassPathBeanDefinitionScanner {
+    
+    private static final Logger logger = LoggerFactory.getLogger(ClassPathBeanDefinitionScanner.class);
 
     //检查元注解
     private static boolean hasComponentAnnotation(Class<?> clazz) {
@@ -41,14 +45,18 @@ public class ClassPathBeanDefinitionScanner {
             throw new IllegalArgumentException("clazz cannot be null");
         }
         
+        logger.info("开始扫描包: {}", clazz.getPackage().getName());
         List<Class<?>> allClass = FileUtil.getAllClass(clazz);
         if(allClass == null || allClass.isEmpty()) {
+            logger.warn("未扫描到任何类");
             return new DefaultListableBeanFactory(new HashMap<>(), new ArrayList<>(), new ArrayList<>());
         }
         
+        logger.debug("共找到 {} 个类", allClass.size());
         Map<String, BeanDefinition> map = new HashMap<>();
         List<BeanDefinition> controllers = new ArrayList<>();
         List<BeanDefinition> filters = new ArrayList<>();
+        int scannedCount = 0;
         for (Class<?> aClass : allClass) {
             if(aClass == null) continue;
             
@@ -65,15 +73,21 @@ public class ClassPathBeanDefinitionScanner {
                 String beanName = beanDefinition.getBeanName();
                 if(beanName != null && !beanName.isEmpty()) {
                     map.put(beanName, beanDefinition);
-                    if(beanDefinition.getBeanType().equals(BeanDefinition.BeanType.CONTROLLER))
+                    if(beanDefinition.getBeanType().equals(BeanDefinition.BeanType.CONTROLLER)) {
                         controllers.add(beanDefinition);
-                    if(beanDefinition.getBeanType().equals(BeanDefinition.BeanType.FILTERS))
+                        logger.debug("扫描到Controller: {}", beanName);
+                    }
+                    if(beanDefinition.getBeanType().equals(BeanDefinition.BeanType.FILTERS)) {
                         filters.add(beanDefinition);
+                        logger.debug("扫描到Filter: {}", beanName);
+                    }
+                    scannedCount++;
                 }
             } catch (Exception e) {
-                System.err.println("Failed to create BeanDefinition for: " + aClass.getName() + ", error: " + e.getMessage());
+                logger.error("创建BeanDefinition失败: {}", aClass.getName(), e);
             }
         }
+        logger.info("扫描完成，共识别 {} 个Bean，其中Controller: {}, Filter: {}", scannedCount, controllers.size(), filters.size());
         return new DefaultListableBeanFactory(map, controllers, filters);
     }
 

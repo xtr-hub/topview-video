@@ -13,9 +13,13 @@ import com.topview.constant.MessageConstant;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.topview.exception.JwtException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 //用于构建简易jwt的类
 public class  JwtUtil {
+    
+    private static final Logger logger = LoggerFactory.getLogger(JwtUtil.class);
 
     private static final String HMAC_SHA256 = "HmacSHA256";
     private static final String DEFAULT_KEY = "landManagementSecretKey";
@@ -23,6 +27,7 @@ public class  JwtUtil {
     // 根据用户id和过期时间构建JWT
     public static String generateToken(String userId, String secretKey, Long expireTime) {
         try {
+            logger.debug("生成JWT Token，用户ID: {}", userId);
             // 创建头部信息
             String headerJson = "{\"typ\":\"JWT\",\"alg\":\"HS256\"}";
             String encodedHeader = base64UrlEncode(headerJson.getBytes(StandardCharsets.UTF_8));
@@ -42,8 +47,11 @@ public class  JwtUtil {
             String encodedSignature = base64UrlEncode(signatureBytes);
 
             // 组合完整的JWT
-            return encodedHeader + "." + encodedPayload + "." + encodedSignature;
+            String token = encodedHeader + "." + encodedPayload + "." + encodedSignature;
+            logger.debug("JWT Token生成成功");
+            return token;
         } catch (Exception e) {
+            logger.error("JWT Token生成失败", e);
             throw new JwtException(MessageConstant.JWT_GENERATE_ERROR);
         }
     }
@@ -68,14 +76,20 @@ public class  JwtUtil {
         try {
             String[] parts = token.split("\\.");
             if (parts.length != 3) {
+                logger.debug("Token格式不正确");
                 return false;
             }
 
             String headerAndPayload = parts[0] + "." + parts[1];
             String expectedSignature = base64UrlEncode(calculateHMAC(headerAndPayload.getBytes(StandardCharsets.UTF_8), secretKey));
 
-            return expectedSignature.equals(parts[2]);
+            boolean valid = expectedSignature.equals(parts[2]);
+            if (!valid) {
+                logger.debug("Token签名验证失败");
+            }
+            return valid;
         } catch (Exception e) {
+            logger.warn("Token验证异常", e);
             return false;
         }
     }
@@ -194,11 +208,15 @@ public class  JwtUtil {
             throw new IllegalArgumentException("密码不能为空");
         }
         try {
+            logger.debug("开始加密密码");
             byte[] salt = generateSalt();
             String saltStr = base64UrlEncode(salt);
             String hashed = bcryptHash(password, saltStr);
-            return BCRYPT_PREFIX + String.format("%02d", BCRYPT_COST) + "$" + saltStr + "$" + hashed;
+            String result = BCRYPT_PREFIX + String.format("%02d", BCRYPT_COST) + "$" + saltStr + "$" + hashed;
+            logger.debug("密码加密完成");
+            return result;
         } catch (Exception e) {
+            logger.error("密码加密失败", e);
             throw new RuntimeException("密码加密失败", e);
         }
     }
@@ -210,14 +228,20 @@ public class  JwtUtil {
         try {
             String[] parts = hashedPassword.split("\\$");
             if (parts.length != 4 || !parts[1].equals("2a")) {
+                logger.debug("密码哈希格式不正确");
                 return false;
             }
             int cost = Integer.parseInt(parts[2]);
             String salt = parts[3].substring(0, parts[3].lastIndexOf('$'));
             String hash = parts[3].substring(parts[3].lastIndexOf('$') + 1);
             String computedHash = bcryptHash(password, salt);
-            return constantTimeEquals(hash, computedHash);
+            boolean match = constantTimeEquals(hash, computedHash);
+            if (!match) {
+                logger.debug("密码验证失败");
+            }
+            return match;
         } catch (Exception e) {
+            logger.warn("密码验证异常", e);
             return false;
         }
     }
