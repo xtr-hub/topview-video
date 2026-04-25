@@ -7,6 +7,7 @@ import com.topview.entity.Video;
 import com.topview.mapper.VideoMapper;
 import com.topview.model.FilePart;
 import com.topview.model.ParseResult;
+import com.topview.result.PageResult;
 import com.topview.result.Result;
 import com.topview.server.VideoServer;
 import com.topview.util.JsonUtil;
@@ -121,7 +122,13 @@ public class VideoServerImpl implements VideoServer {
         logger.info("视频上传成功，视频ID: {}", newVideo.getId());
         return Result.success(uploadVO);
     }
-    
+
+    @Override
+    public Result<PageResult<Video>> queryListVideo(Integer page, Integer size, String sort) {
+        //先查redis
+        return null;
+    }
+
     private String getSafeExtension(String filename, String defaultExt) {
         if (filename == null) return defaultExt;
         int lastDot = filename.lastIndexOf(".");

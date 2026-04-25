@@ -1,9 +1,9 @@
 package com.topview.controller;
 
-import com.topview.annotation.Autowired;
-import com.topview.annotation.PostMapping;
-import com.topview.annotation.RequestController;
+import com.topview.annotation.*;
+import com.topview.entity.Video;
 import com.topview.model.ParseResult;
+import com.topview.result.PageResult;
 import com.topview.result.Result;
 import com.topview.server.VideoServer;
 import com.topview.vo.UploadVO;
@@ -29,5 +29,12 @@ public class VideoController {
         Result<UploadVO> result = videoServer.upload(parse);
         logger.info("视频上传处理完成: {}", result.getCode() == 1 ? "成功" : "失败 - " + result.getMsg());
         return result;
+    }
+
+    @GetMapping("/list")
+    public Result<PageResult<Video>> queryListVideo(@RequestParam("page")Integer page,
+                                               @RequestParam("size")Integer size,
+                                               @RequestParam("sort")String sort){
+        return videoServer.queryListVideo(page, size, sort);
     }
 }
