@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -16,6 +17,8 @@ public class JsonUtil {
     static {
         //忽略未知属性（PS:我之前没配置的时候是怎么跑起来的）
         mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        //注册Java8时间模块，支持LocalDateTime等类型
+        mapper.registerModule(new JavaTimeModule());
     }
 
     public static ObjectMapper getObjectMapper(){
