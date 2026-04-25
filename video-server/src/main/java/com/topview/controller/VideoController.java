@@ -1,18 +1,14 @@
 package com.topview.controller;
 
-import com.sun.net.httpserver.HttpExchange;
 import com.topview.annotation.Autowired;
 import com.topview.annotation.PostMapping;
 import com.topview.annotation.RequestController;
-import com.topview.result.ParseResult;
+import com.topview.model.ParseResult;
 import com.topview.result.Result;
 import com.topview.server.VideoServer;
-import com.topview.utils.MultipartParser;
 import com.topview.vo.UploadVO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import java.io.IOException;
 
 @RequestController("/api/video")
 public class VideoController {
@@ -22,17 +18,13 @@ public class VideoController {
     @Autowired
     private VideoServer videoServer;
 
-    //框架不支持复杂的视频与图片相关的格式，所以调用者需要手动解析
+    //框架自动解析multipart请求并注入ParseResult
     @PostMapping("/upload")
-    public Result<UploadVO> upload(HttpExchange exchange) {
+    public Result<UploadVO> upload(ParseResult parse) {
         logger.info("收到视频上传请求");
-        ParseResult parse;
-        try {
-            parse = MultipartParser.parse(exchange);
-            logger.debug("文件解析成功");
-        } catch (IOException e) {
-            logger.error("文件解析失败", e);
-            throw new RuntimeException(e);
+        if (parse == null) {
+            logger.error("ParseResult为空，可能是请求格式不正确");
+            return Result.error("请求格式不正确，请确保使用multipart/form-data格式");
         }
         Result<UploadVO> result = videoServer.upload(parse);
         logger.info("视频上传处理完成: {}", result.getCode() == 1 ? "成功" : "失败 - " + result.getMsg());

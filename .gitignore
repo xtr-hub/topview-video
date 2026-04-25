@@ -73,3 +73,6 @@ video-common/target/
 video-pojo/target/
 video-server/target/
 conn-database/target/
+/uploads/
+/logs/
+/.qoder/

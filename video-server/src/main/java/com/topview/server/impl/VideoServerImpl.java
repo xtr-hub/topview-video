@@ -5,8 +5,8 @@ import com.topview.annotation.Service;
 import com.topview.context.BaseContext;
 import com.topview.entity.Video;
 import com.topview.mapper.VideoMapper;
-import com.topview.result.FilePart;
-import com.topview.result.ParseResult;
+import com.topview.model.FilePart;
+import com.topview.model.ParseResult;
 import com.topview.result.Result;
 import com.topview.server.VideoServer;
 import com.topview.util.JsonUtil;
@@ -28,13 +28,18 @@ public class VideoServerImpl implements VideoServer {
     private static final Logger logger = LoggerFactory.getLogger(VideoServerImpl.class);
 
     public static final String BASE_URL = "http://localhost:8086";
-    public static final String IMAGE_PATH = "uploads/covers/";
-    public static final String VIDEO_PATH = "uploads/videos/";
+    public static final String IMAGE_PATH = "uploads/image/";
+    public static final String VIDEO_PATH = "uploads/video/";
     @Autowired
     private VideoMapper videoMapper;
 
     @Override
     public Result<UploadVO> upload(ParseResult parse) {
+        if (parse == null) {
+            logger.error("ParseResult参数为空");
+            return Result.error("请求数据为空");
+        }
+        
         Long userId = BaseContext.getCurrentId();
         if (userId == null) {
             logger.warn("未获取到当前用户ID");
@@ -64,7 +69,7 @@ public class VideoServerImpl implements VideoServer {
                 String coverUuid = UUID.nameUUIDFromBytes(coverData) + coverExt;
                 try {
                     FileUtil.write(coverData, IMAGE_PATH, coverUuid);
-                    uploadVO.setVideoCover(BASE_URL + "/static/covers/" + coverUuid);
+                    uploadVO.setVideoCover(BASE_URL + "/uploads/image/" + coverUuid);
                     logger.debug("视频封面保存成功: {}", coverUuid);
                 } catch (IOException e) {
                     logger.error("封面保存失败", e);
@@ -96,7 +101,7 @@ public class VideoServerImpl implements VideoServer {
             int duration = getVideoDuration(videoFile);
             long fileSize = videoData.length;
             
-            uploadVO.setVideo(BASE_URL + "/static/videos/" + videoUuid);
+            uploadVO.setVideo(BASE_URL + "/uploads/video/" + videoUuid);
             uploadVO.setVideoDuration(duration);
             uploadVO.setVideoSize((int) fileSize);
             uploadVO.setStatus(0);

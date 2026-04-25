@@ -6,6 +6,8 @@ import com.topview.annotation.RequestParam;
 import com.topview.annotation.RequestBody;
 import com.topview.model.AbstractController;
 import com.topview.model.HttpUrl;
+import com.topview.model.ParseResult;
+import com.topview.util.MultipartParser;
 import com.topview.util.JsonUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -129,11 +131,19 @@ public class AbstractHandler implements HttpHandler {
             
         String body = null;
         Map<String, String> params;
+        ParseResult parseResult = null;  // 用于存储解析后的multipart数据
         
         boolean isMultipart = false;
         String contentType = exchange.getRequestHeaders().getFirst("Content-Type");
         if (contentType != null && contentType.startsWith("multipart/form-data")) {//我去了，这里是大坑，后面的如果这个操作了流后面的getAllBytes就会报错，因为这个流只能读一次
             isMultipart = true;
+            // 如果是multipart请求，直接解析成ParseResult
+            try {
+                parseResult = MultipartParser.parse(exchange);
+                logger.debug("multipart请求解析成功");
+            } catch (IOException e) {
+                logger.error("multipart请求解析失败", e);
+            }
         }
         
         switch (type) {
@@ -166,6 +176,9 @@ public class AbstractHandler implements HttpHandler {
             Class<?> paramType = paramTypes[i];
             if (paramType == HttpExchange.class) {
                 args[i] = exchange;
+            } else if (paramType == ParseResult.class) {
+                // 如果参数类型是ParseResult，直接注入解析结果
+                args[i] = parseResult;
             } else if (parameters[i].isAnnotationPresent(RequestBody.class)) {
                 if (body != null && !body.isEmpty()) {
                     try {
