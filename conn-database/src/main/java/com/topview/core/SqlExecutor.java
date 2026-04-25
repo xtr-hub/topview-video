@@ -138,10 +138,16 @@ public class SqlExecutor {
                 field.setAccessible(true);
                 Object value = resultSet.getObject(i);
                 
+                logger.debug("处理字段: {} (列名: {}), 值类型: {}, 目标类型: {}", 
+                    propertyName, columnName, 
+                    value != null ? value.getClass().getSimpleName() : "null",
+                    field.getType().getSimpleName());
+                
                 // 类型转换：处理数值类型不匹配的问题
                 value = convertValue(value, field.getType());
                 
                 field.set(object, value);
+                logger.debug("字段 {} 设置完成，最终值: {}", propertyName, value);
             } catch (NoSuchFieldException e) {
                 try {
                     Field field = clazz.getDeclaredField(columnName);
@@ -166,22 +172,35 @@ public class SqlExecutor {
      * 转换值类型以匹配字段类型
      */
     private Object convertValue(Object value, Class<?> targetType) {
-        if (value == null || targetType.isInstance(value)) {
+        if (value == null) {
+            return null;
+        }
+        
+        // 如果已经是目标类型，直接返回
+        if (targetType.isInstance(value)) {
             return value;
         }
         
+        logger.debug("类型转换: {} -> {}", value.getClass().getSimpleName(), targetType.getSimpleName());
+        
+        // 处理 Timestamp -> LocalDateTime
         if (value instanceof Timestamp && targetType == LocalDateTime.class) {
-            return ((Timestamp) value).toLocalDateTime();
+            LocalDateTime result = ((Timestamp) value).toLocalDateTime();
+            logger.debug("Timestamp 转换为 LocalDateTime: {}", result);
+            return result;
         }
         
+        // 处理 Date -> LocalDate
         if (value instanceof Date && targetType == LocalDate.class) {
             return ((Date) value).toLocalDate();
         }
         
+        // 处理 Time -> LocalTime
         if (value instanceof Time && targetType == LocalTime.class) {
             return ((Time) value).toLocalTime();
         }
         
+        // 处理 BigInteger 类型转换
         if (value instanceof BigInteger) {
             BigInteger bigInt = (BigInteger) value;
             if (targetType == Long.class || targetType == long.class) {
@@ -195,6 +214,7 @@ public class SqlExecutor {
             }
         }
         
+        // 处理 BigDecimal 类型转换
         if (value instanceof BigDecimal) {
             BigDecimal bigDec = (BigDecimal) value;
             if (targetType == Double.class || targetType == double.class) {
@@ -204,6 +224,7 @@ public class SqlExecutor {
             }
         }
         
+        // 处理 Number 类型的通用转换
         if (value instanceof Number) {
             Number number = (Number) value;
             if (targetType == Integer.class || targetType == int.class) {
@@ -221,6 +242,7 @@ public class SqlExecutor {
             }
         }
         
+        logger.debug("无法转换或不需转换，返回原值");
         return value;
     }
 
