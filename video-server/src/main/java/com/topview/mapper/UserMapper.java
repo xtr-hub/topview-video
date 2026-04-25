@@ -27,5 +27,5 @@ public interface UserMapper {
     User getByPhone(String phone);
 
     @UpdateProvider(type = UserUpdateProvider.class, method = "update")
-    void update(UserDTO userDTO);
+    void update(User user);
 }

@@ -210,8 +210,11 @@ public class UserServerImpl implements UserServer {
     public Result updateUserInfo(UserDTO userDTO) {
         User user = new User();
         JsonUtil.copyToTargetObject(userDTO, user);
-        userMapper.update(userDTO);
-        return null;
+        Long userId = BaseContext.getCurrentId();
+        user.setId(userId);
+        logger.info("更新用户信息：{}", user);
+        userMapper.update(user);
+        return Result.success();
     }
 
 }

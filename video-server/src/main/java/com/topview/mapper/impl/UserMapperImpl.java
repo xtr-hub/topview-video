@@ -46,10 +46,10 @@ public class UserMapperImpl implements UserMapper {
     }
 
     @Override
-    public void update(UserDTO userDTO) {
+    public void update(User user) {
         DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
             UserMapper mapper = session.getMapper(UserMapper.class);
-            mapper.update(userDTO);
+            mapper.update(user);
         });
     }
 }

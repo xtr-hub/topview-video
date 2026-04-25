@@ -2,28 +2,32 @@ package com.topview.provider;
 
 import com.topview.annotation.ProviderSQL;
 import com.topview.dto.UserDTO;
+import com.topview.entity.User;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class UserUpdateProvider {
 
-    public ProviderSQL update(UserDTO dto) {
+    public ProviderSQL update(User user) {
         StringBuilder sql = new StringBuilder("update user set ");
-        java.util.List<Object> params = new java.util.ArrayList<>();
+        List<Object> params = new ArrayList<>();
 
-        if (dto.getUsername() != null) {
+        if (user.getUsername() != null) {
             sql.append("username = ?, ");
-            params.add(dto.getUsername());
+            params.add(user.getUsername());
         }
-        if (dto.getPassword() != null) {
+        if (user.getPassword() != null) {
             sql.append("password = ?, ");
-            params.add(dto.getPassword());
+            params.add(user.getPassword());
         }
-        if (dto.getPhone() != null) {
+        if (user.getPhone() != null) {
             sql.append("phone = ?, ");
-            params.add(dto.getPhone());
+            params.add(user.getPhone());
         }
-        if (dto.getImage() != null) {
+        if (user.getImage() != null) {
             sql.append("image = ?, ");
-            params.add(dto.getImage());
+            params.add(user.getImage());
         }
 
         // 去掉末尾多余的 ", "
@@ -33,7 +37,7 @@ public class UserUpdateProvider {
         sql.setLength(sql.length() - 2);
 
         sql.append(" where id = ?");
-        params.add(dto.getId());
+        params.add(user.getId());
 
         return new ProviderSQL(sql.toString(), params.toArray());
     }
