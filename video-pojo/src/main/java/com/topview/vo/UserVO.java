@@ -12,25 +12,21 @@ public class UserVO {
 
     private String image;
 
-    private String avatar = "";
-
     private int role;
 
     private LocalDateTime createTime;
 
     private LocalDateTime updateTime;
 
-
     public UserVO() {
     }
 
-    public UserVO(Long id, String username, String phone, String image, int role, String avatar, LocalDateTime createTime, LocalDateTime updateTime) {
+    public UserVO(Long id, String username, String phone, String image, int role, LocalDateTime createTime, LocalDateTime updateTime) {
         this.id = id;
         this.username = username;
         this.phone = phone;
         this.image = image;
         this.role = role;
-        this.avatar = avatar;
         this.createTime = createTime;
         this.updateTime = updateTime;
     }
@@ -117,22 +113,6 @@ public class UserVO {
 
     /**
      * 获取
-     * @return avatar
-     */
-    public String getAvatar() {
-        return avatar;
-    }
-
-    /**
-     * 设置
-     * @param avatar
-     */
-    public void setAvatar(String avatar) {
-        this.avatar = avatar;
-    }
-
-    /**
-     * 获取
      * @return createTime
      */
     public LocalDateTime getCreateTime() {
@@ -164,6 +144,6 @@ public class UserVO {
     }
 
     public String toString() {
-        return "UserVO{id = " + id + ", username = " + username + ", phone = " + phone + ", image = " + image + ", role = " + role + ", avatar = " + avatar + ", createTime = " + createTime + ", updateTime = " + updateTime + "}";
+        return "UserVO{id = " + id + ", username = " + username + ", phone = " + phone + ", image = " + image + ", role = " + role + ", createTime = " + createTime + ", updateTime = " + updateTime + "}";
     }
 }

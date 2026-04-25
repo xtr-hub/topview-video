@@ -206,4 +206,12 @@ public class UserServerImpl implements UserServer {
         return Result.success(userVO);
     }
 
+    @Override
+    public Result updateUserInfo(UserDTO userDTO) {
+        User user = new User();
+        JsonUtil.copyToTargetObject(userDTO, user);
+        userMapper.update(userDTO);
+        return null;
+    }
+
 }

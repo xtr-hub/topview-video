@@ -1,8 +1,7 @@
 package com.topview.controller;
 
-import com.topview.annotation.Autowired;
-import com.topview.annotation.GetMapping;
-import com.topview.annotation.RequestController;
+import com.topview.annotation.*;
+import com.topview.dto.UserDTO;
 import com.topview.result.Result;
 import com.topview.server.UserServer;
 import com.topview.vo.UserVO;
@@ -23,5 +22,11 @@ public class UserController {
         Result<UserVO> result = userServer.getUserInfo();
         logger.info("获取用户信息处理完成: {}", result.getCode() == 1 ? "成功" : "失败 - " + result.getMsg());
         return result;
+    }
+
+    @PutMapping("/info")
+    public Result updateUserInfo(@RequestBody("userDTO") UserDTO userDTO){
+        logger.info("更新用户信息：{}", userDTO);
+        return userServer.updateUserInfo(userDTO);
     }
 }

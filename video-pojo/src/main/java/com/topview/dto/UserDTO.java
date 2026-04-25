@@ -8,6 +8,8 @@ public class UserDTO {
 
     private String password;
 
+    private String image;
+
     private String phone;
 
     private String code;
@@ -16,11 +18,45 @@ public class UserDTO {
     public UserDTO() {
     }
 
-    public UserDTO(String username, String password, String phone, String code) {
+    public UserDTO(String id, String image, String username, String password, String phone, String code) {
+        this.id = id;
+        this.image = image;
         this.username = username;
         this.password = password;
         this.phone = phone;
         this.code = code;
+    }
+
+    /**
+     * 获取
+     * @return id
+     */
+    public String getId() {
+        return id;
+    }
+
+    /**
+     * 设置
+     * @param id
+     */
+    public void setId(String id) {
+        this.id = id;
+    }
+
+    /**
+     * 获取
+     * @return image
+     */
+    public String getImage() {
+        return image;
+    }
+
+    /**
+     * 设置
+     * @param image
+     */
+    public void setImage(String image) {
+        this.image = image;
     }
 
     /**
@@ -88,6 +124,6 @@ public class UserDTO {
     }
 
     public String toString() {
-        return "UserDTO{username = " + username + ", password = " + password + ", phone = " + phone + ", code = " + code + "}";
+        return "UserDTO{id = " + id + ", image = " + image + ", username = " + username + ", password = " + password + ", phone = " + phone + ", code = " + code + "}";
     }
 }

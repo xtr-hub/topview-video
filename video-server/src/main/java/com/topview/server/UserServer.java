@@ -11,4 +11,5 @@ public interface UserServer {
 
     Result<UserVO> getUserInfo();
 
+    Result updateUserInfo(UserDTO userDTO);
 }
