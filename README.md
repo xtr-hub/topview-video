@@ -34,6 +34,8 @@
 18. 经过了漫长的调试，中间遇到但不限于@Bean配置类必须先实例化、@RequestBody注解没有value属性使用默认参数名导致在解析HttpBody是没能正确封装到Controller方法参数中、Result没有写getter、setter方法导致toJson不能运行方法结果解析失败等等问题，现在终于跑通了第一个登录注册功能
 19. 手动解析协议真的坑太多了，不过还是完成了，手动解析文件传输multipart/form-data格式，完成文件上传接口
 20. 更新全流程日志，告别手动断点调试！
+21. 封装文件解析到springboot现在支持自动解析文件
+22. 给conn-database添加动态注解能根据java代码动态拼接sql
 
 ## 项目简介
 

@@ -27,12 +27,17 @@ public class MapperMethod {
     private final Class<?>[] parameterTypes;
     // 返回值类型
     private final Class<?> returnType;
-    // SQL 语句
+    // SQL 语句（静态注解时直接使用，Provider 时动态生成）
     private String sql;
     // 结果映射注解
     private Results results;
     // 选项注解
     private Options options;
+
+    // Provider 动态 SQL 相关字段
+    private Class<?> providerType;
+    private String providerMethodName;
+    private SqlCommandType providerSqlCommandType;
 
     public MapperMethod(Method method) {
         this.method = method;
@@ -53,6 +58,30 @@ public class MapperMethod {
         } else if (method.isAnnotationPresent(Delete.class)) {
             this.type = SqlCommandType.DELETE;
             this.sql = method.getAnnotation(Delete.class).value();
+        } else if (method.isAnnotationPresent(SelectProvider.class)) {
+            SelectProvider p = method.getAnnotation(SelectProvider.class);
+            this.type = SqlCommandType.SELECT;
+            this.providerType = p.type();
+            this.providerMethodName = p.method();
+            this.providerSqlCommandType = SqlCommandType.SELECT;
+        } else if (method.isAnnotationPresent(InsertProvider.class)) {
+            InsertProvider p = method.getAnnotation(InsertProvider.class);
+            this.type = SqlCommandType.INSERT;
+            this.providerType = p.type();
+            this.providerMethodName = p.method();
+            this.providerSqlCommandType = SqlCommandType.INSERT;
+        } else if (method.isAnnotationPresent(UpdateProvider.class)) {
+            UpdateProvider p = method.getAnnotation(UpdateProvider.class);
+            this.type = SqlCommandType.UPDATE;
+            this.providerType = p.type();
+            this.providerMethodName = p.method();
+            this.providerSqlCommandType = SqlCommandType.UPDATE;
+        } else if (method.isAnnotationPresent(DeleteProvider.class)) {
+            DeleteProvider p = method.getAnnotation(DeleteProvider.class);
+            this.type = SqlCommandType.DELETE;
+            this.providerType = p.type();
+            this.providerMethodName = p.method();
+            this.providerSqlCommandType = SqlCommandType.DELETE;
         } else {
             this.type = SqlCommandType.UNKNOWN;
             this.sql = null;
@@ -61,6 +90,52 @@ public class MapperMethod {
         // 获取其他注解
         this.results = method.getAnnotation(Results.class);
         this.options = method.getAnnotation(Options.class);
+    }
+
+    /**
+     * 判断是否是 Provider 动态方法
+     */
+    public boolean isProviderMethod() {
+        return providerType != null;
+    }
+
+    /**
+     * 根据实际参数调用 Provider 方法，生成动态 SQL 和参数
+     */
+    public ProviderSQL resolveProviderSQL(Object[] args) {
+        if (providerType == null || providerMethodName == null) {
+            return null;
+        }
+        try {
+            Object provider = providerType.getDeclaredConstructor().newInstance();
+            Method providerMethod = findProviderMethod();
+            if (providerMethod == null) {
+                throw new RuntimeException("在 Provider 类中找不到方法: " + providerType.getName() + "." + providerMethodName);
+            }
+            return (ProviderSQL) providerMethod.invoke(provider, args);
+        } catch (Exception e) {
+            if (e instanceof RuntimeException) throw (RuntimeException) e;
+            throw new RuntimeException("调用 Provider 方法失败", e);
+        }
+    }
+
+    private Method findProviderMethod() {
+        for (Method m : providerType.getDeclaredMethods()) {
+            if (m.getName().equals(providerMethodName)) {
+                return m;
+            }
+        }
+        // 没找到就尝试父类
+        Class<?> superClass = providerType.getSuperclass();
+        while (superClass != null && superClass != Object.class) {
+            for (Method m : superClass.getDeclaredMethods()) {
+                if (m.getName().equals(providerMethodName)) {
+                    return m;
+                }
+            }
+            superClass = superClass.getSuperclass();
+        }
+        return null;
     }
 
     /**

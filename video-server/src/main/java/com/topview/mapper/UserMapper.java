@@ -4,8 +4,10 @@ import com.topview.annotation.Insert;
 import com.topview.annotation.Mapper;
 import com.topview.annotation.Options;
 import com.topview.annotation.Select;
+import com.topview.annotation.UpdateProvider;
 import com.topview.dto.UserDTO;
 import com.topview.entity.User;
+import com.topview.provider.UserUpdateProvider;
 
 @Mapper
 public interface UserMapper {
@@ -24,5 +26,6 @@ public interface UserMapper {
     @Select("select id, username, password, phone, image, role, create_time, update_time from user where phone = ?")
     User getByPhone(String phone);
 
+    @UpdateProvider(type = UserUpdateProvider.class, method = "update")
     void update(UserDTO userDTO);
 }

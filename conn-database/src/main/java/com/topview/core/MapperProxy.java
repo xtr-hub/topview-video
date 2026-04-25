@@ -15,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import com.topview.annotation.Column;
 import com.topview.annotation.Entity;
 import com.topview.annotation.Param;
+import com.topview.annotation.ProviderSQL;
 import com.topview.binding.MapperMethod;
 import com.topview.session.SqlSession;
 
@@ -47,6 +48,23 @@ public class MapperProxy<T> implements InvocationHandler {
         MapperMethod mapperMethod = new MapperMethod(method);
         MapperMethod.SqlCommandType type = mapperMethod.getSqlCommandType();
         logger.debug("SQL命令类型: {}", type);
+
+        // 如果是 Provider 动态方法，先调用 Provider 获取 SQL 和参数
+        if (mapperMethod.isProviderMethod()) {
+            ProviderSQL providerSQL = mapperMethod.resolveProviderSQL(args);
+            if (providerSQL == null) {
+                throw new RuntimeException("Provider 方法返回 null");
+            }
+            // 用动态生成的 SQL 替换 MapperMethod 中的 sql（通过反射替换私有字段）
+            try {
+                java.lang.reflect.Field sqlField = MapperMethod.class.getDeclaredField("sql");
+                sqlField.setAccessible(true);
+                sqlField.set(mapperMethod, providerSQL.getSql());
+            } catch (Exception e) {
+                throw new RuntimeException("替换动态 SQL 失败", e);
+            }
+            args = providerSQL.getParams();
+        }
 
         // 如果参数只有一个并且没有给注解，那就认为是封装的对象,进行解封装
         if(args != null && args.length == 1){
