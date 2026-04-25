@@ -18,6 +18,7 @@ import org.redisson.api.RBucket;
 import org.redisson.api.RedissonClient;
 
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -93,6 +94,8 @@ public class UserServerImpl implements UserServer {
                 user.setPassword(JwtUtil.hashPassword(password));
             }
             user.setRole((byte) 0);
+            user.setCreateTime(LocalDateTime.now());
+            user.setCreateTime(LocalDateTime.now());
             try {
                 userMapper.insert(user);
                 user = userMapper.getByPhone(phone);
