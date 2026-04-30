@@ -71,6 +71,24 @@ create table video(
     create_time timestamp default current_timestamp,
     update_time timestamp default current_timestamp on update current_timestamp
 );
+create table comment(
+                        id bigint unsigned primary key AUTO_INCREMENT,
+                        video_id bigint unsigned not null,
+                        user_id bigint unsigned not null,
+                        content varchar(500) not null,
+                        parent_id bigint unsigned default null,
+                        liked_count bigint unsigned default 0,
+                        create_time timestamp default current_timestamp,
+                        index idx_video (video_id),
+                        index idx_user (user_id)
+);
+create table collection(
+                           id bigint unsigned primary key AUTO_INCREMENT,
+                           video_id bigint unsigned not null,
+                           user_id bigint unsigned not null,
+                           create_time timestamp default current_timestamp,
+                           unique key uk_video_user (video_id, user_id)
+);
 ```
 
 ## 模块结构
