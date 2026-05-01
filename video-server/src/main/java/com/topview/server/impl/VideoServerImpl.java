@@ -149,6 +149,10 @@ public class VideoServerImpl implements VideoServer {
             //TODO 发送消息通知重建排序缓存
             return Result.success(new PageResult<>());
         }
+        //不够size个就去数据库查，尝试补足剩下的几个
+        if(ids.size() < size){
+            //TODO select * from video where id not in (?) and status = 4 order by ？asc limit ? offset ?
+        }
         //这里存细节hash，避免bigkey，同时降低缓存成本提高缓存复用性
         RMap<String, Video> map = redissonClient.getMap(RedisConstant.VIDEO_DETAIL_HASH);
         if(map == null || map.isEmpty()){
@@ -156,7 +160,6 @@ public class VideoServerImpl implements VideoServer {
             return Result.success(new PageResult<>());
         }
         List<Video> videos = map.getAll(ids).values().stream().toList();
-
         return Result.success(new PageResult<>(map.size(), videos));
     }
 
