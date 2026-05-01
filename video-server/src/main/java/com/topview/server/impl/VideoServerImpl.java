@@ -2,6 +2,8 @@ package com.topview.server.impl;
 
 import com.topview.annotation.Autowired;
 import com.topview.annotation.Service;
+import com.topview.config.RedissonConfig;
+import com.topview.constant.RedisConstant;
 import com.topview.context.BaseContext;
 import com.topview.entity.Video;
 import com.topview.mapper.VideoMapper;
@@ -18,8 +20,13 @@ import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.time.LocalDateTime;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
+
+import org.redisson.api.RList;
+import org.redisson.api.RMap;
+import org.redisson.api.RScoredSortedSet;
+import org.redisson.api.RedissonClient;
+import org.redisson.client.RedisClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -33,6 +40,8 @@ public class VideoServerImpl implements VideoServer {
     public static final String VIDEO_PATH = "uploads/video/";
     @Autowired
     private VideoMapper videoMapper;
+    @Autowired
+    private RedissonClient redissonClient;
 
     @Override
     public Result<UploadVO> upload(ParseResult parse) {
@@ -125,8 +134,39 @@ public class VideoServerImpl implements VideoServer {
 
     @Override
     public Result<PageResult<Video>> queryListVideo(Integer page, Integer size, String sort) {
-        //先查redis
-        return null;
+        //先查redis,应为这个是主页的视频，变化量小实时性要求不高，可以缓存
+        Long userId = BaseContext.getCurrentId();
+        if(userId == null) return Result.error("请先完成登陆");
+        //TODO 如果是个性化推荐那要分用户群组，现阶段先完成基础版
+        long groupId = getGroupId(userId);
+        String zSetKey = RedisConstant.VIDEO_LIST + groupId + ":" + RedisConstant.SORT + sort;
+        RScoredSortedSet<String> scoredSortedSet = redissonClient.getScoredSortedSet(zSetKey);
+        //获取开始与结束
+        int start = (page - 1) * size;
+        int end = start + size - 1;
+        Set<String> ids = (Set<String>)scoredSortedSet.valueRangeReversed(start, end);
+        if(ids == null || ids.isEmpty()){
+            //TODO 发送消息通知重建排序缓存
+            return Result.success(new PageResult<>());
+        }
+        //这里存细节hash，避免bigkey，同时降低缓存成本提高缓存复用性
+        RMap<String, Video> map = redissonClient.getMap(RedisConstant.VIDEO_DETAIL_HASH);
+        if(map == null || map.isEmpty()){
+            //TODO 一般这里的缓存失效就是出现业务异常了，要触发批量重建过程
+            return Result.success(new PageResult<>());
+        }
+        List<Video> videos = map.getAll(ids).values().stream().toList();
+
+        return Result.success(new PageResult<>(map.size(), videos));
+    }
+
+    /**
+     * TODO 这个方法内要完成处理分组id的方法，具体思路是先从redis查分组数据，没查到就查数据库，还没有就先返回默认分组异步重新计算分组
+     * @param userId
+     * @return
+     */
+    private long getGroupId(Long userId){
+        return userId % 10;
     }
 
     private String getSafeExtension(String filename, String defaultExt) {
