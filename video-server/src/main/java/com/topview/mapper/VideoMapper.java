@@ -1,9 +1,10 @@
 package com.topview.mapper;
 
-import com.topview.annotation.Insert;
-import com.topview.annotation.Mapper;
-import com.topview.annotation.Options;
+import com.topview.annotation.*;
 import com.topview.entity.Video;
+import com.topview.provider.VideoProvider;
+
+import java.util.List;
 
 @Mapper
 public interface VideoMapper {
@@ -11,4 +12,7 @@ public interface VideoMapper {
             "values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     void insert(Video newVideo);
+
+    @SelectProvider(type = VideoProvider.class, method = "listByIds")
+    List<Video> listByIds(List<Long> missIds);
 }

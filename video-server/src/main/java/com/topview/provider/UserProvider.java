@@ -1,13 +1,12 @@
 package com.topview.provider;
 
 import com.topview.annotation.ProviderSQL;
-import com.topview.dto.UserDTO;
 import com.topview.entity.User;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class UserUpdateProvider {
+public class UserProvider {
 
     public ProviderSQL update(User user) {
         StringBuilder sql = new StringBuilder("update user set ");

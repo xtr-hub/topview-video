@@ -159,9 +159,18 @@ public class VideoServerImpl implements VideoServer {
             //TODO 一般这里的缓存失效就是出现业务异常了，要触发批量重建过程
             return Result.success(new PageResult<>());
         }
-        List<Video> videos = map.getAll(ids).values().stream().toList();
+        Map<String, Video> cacheIds = map.getAll(ids);
+        List<Video> videos = cacheIds.values().stream().toList();
+        //doublecheck，防止漏掉视频
+        if(videos.size() < ids.size()){
+            logger.warn("视频缓存不足触发缓存重建");
+            List<Long> missIds = ids.stream().filter(id -> !cacheIds.containsKey(id)).map(Long::parseLong).toList();
+            List<Video> missVideos = videoMapper.listByIds(missIds);
+            videos.addAll(missVideos);
+        }
         return Result.success(new PageResult<>(map.size(), videos));
     }
+
 
     /**
      * TODO 这个方法内要完成处理分组id的方法，具体思路是先从redis查分组数据，没查到就查数据库，还没有就先返回默认分组异步重新计算分组
