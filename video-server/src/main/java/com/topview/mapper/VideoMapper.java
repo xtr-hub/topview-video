@@ -15,4 +15,13 @@ public interface VideoMapper {
 
     @SelectProvider(type = VideoProvider.class, method = "listByIds")
     List<Video> listByIds(List<Long> missIds);
+
+    @SelectProvider(type = VideoProvider.class, method = "listAllPublishedBySort")
+    List<Video> listAllPublishedBySort(String sort);
+
+    @SelectProvider(type = VideoProvider.class, method = "listAllPublished")
+    List<Video> listAllPublished();
+
+    @SelectProvider(type = VideoProvider.class, method = "listVideosNotIn")
+    List<Video> listVideosNotIn(List<Long> excludeIds, String sort, int limit);
 }

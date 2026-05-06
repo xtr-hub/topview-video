@@ -28,4 +28,28 @@ public class VideoMapperImpl implements VideoMapper {
             return mapper.listByIds(missIds);
         });
     }
+
+    @Override
+    public List<Video> listAllPublishedBySort(String sort) {
+        return DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
+            VideoMapper mapper = session.getMapper(VideoMapper.class);
+            return mapper.listAllPublishedBySort(sort);
+        });
+    }
+
+    @Override
+    public List<Video> listAllPublished() {
+        return DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
+            VideoMapper mapper = session.getMapper(VideoMapper.class);
+            return mapper.listAllPublished();
+        });
+    }
+
+    @Override
+    public List<Video> listVideosNotIn(List<Long> excludeIds, String sort, int limit) {
+        return DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
+            VideoMapper mapper = session.getMapper(VideoMapper.class);
+            return mapper.listVideosNotIn(excludeIds, sort, limit);
+        });
+    }
 }

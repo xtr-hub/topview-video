@@ -21,4 +21,16 @@ public class RedisConstant {
     public static String SIZE = "size:";
 
     public static String VIDEO_DETAIL_HASH = "video:detail:hash";
+
+    public static String CACHE_REBUILD_TOPIC = "cache:rebuild:topic";
+
+    public static String USER_GROUP = "user:group:";
+
+    public static long USER_GROUP_TTL = 24L;
+
+    public static String CACHE_REBUILD_LOCK = "cache:rebuild:lock:";
+
+    public static long CACHE_REBUILD_LOCK_TTL = 30L;
+
+    public static long DEFAULT_GROUP_ID = 0L;
 }

@@ -7,11 +7,13 @@ import com.topview.constant.RedisConstant;
 import com.topview.context.BaseContext;
 import com.topview.entity.Video;
 import com.topview.mapper.VideoMapper;
+import com.topview.message.CacheRebuildMessage;
 import com.topview.model.FilePart;
 import com.topview.model.ParseResult;
 import com.topview.result.PageResult;
 import com.topview.result.Result;
 import com.topview.server.VideoServer;
+import com.topview.service.CacheRebuildService;
 import com.topview.util.JsonUtil;
 import com.topview.utils.FileUtil;
 import com.topview.vo.UploadVO;
@@ -20,11 +22,16 @@ import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 
+import org.redisson.api.RBucket;
 import org.redisson.api.RList;
+import org.redisson.api.RLock;
 import org.redisson.api.RMap;
 import org.redisson.api.RScoredSortedSet;
+import org.redisson.api.RTopic;
 import org.redisson.api.RedissonClient;
 import org.redisson.client.RedisClient;
 import org.slf4j.Logger;
@@ -42,6 +49,10 @@ public class VideoServerImpl implements VideoServer {
     private VideoMapper videoMapper;
     @Autowired
     private RedissonClient redissonClient;
+    @Autowired
+    private CacheRebuildService cacheRebuildService;
+    @Autowired
+    private RTopic cacheRebuildTopic;
 
     @Override
     public Result<UploadVO> upload(ParseResult parse) {
@@ -134,51 +145,79 @@ public class VideoServerImpl implements VideoServer {
 
     @Override
     public Result<PageResult<Video>> queryListVideo(Integer page, Integer size, String sort) {
-        //先查redis,应为这个是主页的视频，变化量小实时性要求不高，可以缓存
         Long userId = BaseContext.getCurrentId();
         if(userId == null) return Result.error("请先完成登陆");
-        //TODO 如果是个性化推荐那要分用户群组，现阶段先完成基础版
+
         long groupId = getGroupId(userId);
         String zSetKey = RedisConstant.VIDEO_LIST + groupId + ":" + RedisConstant.SORT + sort;
         RScoredSortedSet<String> scoredSortedSet = redissonClient.getScoredSortedSet(zSetKey);
-        //获取开始与结束
+
         int start = (page - 1) * size;
         int end = start + size - 1;
         Set<String> ids = (Set<String>)scoredSortedSet.valueRangeReversed(start, end);
+
         if(ids == null || ids.isEmpty()){
-            //TODO 发送消息通知重建排序缓存
+            cacheRebuildTopic.publish(CacheRebuildMessage.sortCache(groupId, sort));
+            cacheRebuildTopic.publish(CacheRebuildMessage.detailHash());
             return Result.success(new PageResult<>());
         }
-        //不够size个就去数据库查，尝试补足剩下的几个
+
+        List<Video> videos = new ArrayList<>();
+
         if(ids.size() < size){
-            //TODO select * from video where id not in (?) and status = 4 order by ？asc limit ? offset ?
+            List<Video> gapVideos = cacheRebuildService.fillGaps(ids, size - ids.size(), sort);
+            for(Video v : gapVideos){
+                double score = resolveScore(v, sort, 0);
+                scoredSortedSet.add(score, String.valueOf(v.getId()));
+            }
+            videos.addAll(gapVideos);
         }
-        //这里存细节hash，避免bigkey，同时降低缓存成本提高缓存复用性
+
         RMap<String, Video> map = redissonClient.getMap(RedisConstant.VIDEO_DETAIL_HASH);
         if(map == null || map.isEmpty()){
-            //TODO 一般这里的缓存失效就是出现业务异常了，要触发批量重建过程
+            cacheRebuildTopic.publish(CacheRebuildMessage.detailHash());
             return Result.success(new PageResult<>());
         }
+
         Map<String, Video> cacheIds = map.getAll(ids);
-        List<Video> videos = cacheIds.values().stream().toList();
-        //doublecheck，防止漏掉视频
+        videos.addAll(cacheIds.values().stream().toList());
+
         if(videos.size() < ids.size()){
             logger.warn("视频缓存不足触发缓存重建");
             List<Long> missIds = ids.stream().filter(id -> !cacheIds.containsKey(id)).map(Long::parseLong).toList();
             List<Video> missVideos = videoMapper.listByIds(missIds);
             videos.addAll(missVideos);
         }
+
         return Result.success(new PageResult<>(map.size(), videos));
     }
 
 
     /**
-     * TODO 这个方法内要完成处理分组id的方法，具体思路是先从redis查分组数据，没查到就查数据库，还没有就先返回默认分组异步重新计算分组
-     * @param userId
-     * @return
+     * 获取用户分组ID：先从 Redis 查，没有则返回默认分组并发消息触发异步计算。
      */
     private long getGroupId(Long userId){
-        return userId % 10;
+        String groupKey = RedisConstant.USER_GROUP + userId;
+        RBucket<Long> groupBucket = redissonClient.getBucket(groupKey);
+        Long cachedGroup = groupBucket.get();
+        if(cachedGroup != null){
+            return cachedGroup;
+        }
+
+        logger.info("用户 {} 无分组缓存，使用默认分组 {}，触发异步计算", userId, RedisConstant.DEFAULT_GROUP_ID);
+        cacheRebuildTopic.publish(CacheRebuildMessage.groupCompute(userId));
+        groupBucket.set(RedisConstant.DEFAULT_GROUP_ID, RedisConstant.USER_GROUP_TTL, TimeUnit.HOURS);
+        return RedisConstant.DEFAULT_GROUP_ID;
+    }
+
+    private double resolveScore(Video v, String sort, int index) {
+        return switch (sort) {
+            case "hot"  -> v.getPlayCount() != null ? v.getPlayCount().doubleValue() : 0;
+            case "like" -> v.getLikedCount() != null ? v.getLikedCount().doubleValue() : 0;
+            default     -> v.getCreateTime() != null
+                    ? (double) v.getCreateTime().toEpochSecond(ZoneOffset.ofHours(8))
+                    : (double) index;
+        };
     }
 
     private String getSafeExtension(String filename, String defaultExt) {
