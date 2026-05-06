@@ -1,12 +1,12 @@
 package com.topview.config;
 
-import com.topview.annotation.Autowired;
 import com.topview.annotation.Bean;
 import com.topview.annotation.Configuration;
 import com.topview.constant.RedisConstant;
 import com.topview.listener.CacheRebuildListener;
 import com.topview.mapper.VideoMapper;
 import com.topview.service.CacheRebuildService;
+import com.topview.session.SqlSessionFactory;
 import org.redisson.api.RTopic;
 import org.redisson.api.RedissonClient;
 import org.slf4j.Logger;
@@ -20,56 +20,61 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * 异步缓存重建配置。
- * 注意：DI 框架的 @Bean 方法不支持参数，所以所有依赖通过 @Autowired 字段注入。
+ * 依赖通过 @Bean 方法参数注入，容器自动解析。
  */
 @Configuration
 public class AsyncConfig {
 
     private static final Logger logger = LoggerFactory.getLogger(AsyncConfig.class);
 
-    @Autowired
-    private RedissonClient redissonClient;
-
-    @Autowired
-    private VideoMapper videoMapper;
-
     @Bean
     public ThreadPoolExecutor cacheRebuildExecutor() {
-        return new ThreadPoolExecutor(
+        ThreadPoolExecutor executor = new ThreadPoolExecutor(
                 2, 4, 60L, TimeUnit.SECONDS,
                 new LinkedBlockingQueue<>(100),
                 newThreadFactory(),
                 new ThreadPoolExecutor.CallerRunsPolicy()
         );
+        logger.info("缓存重建线程池已创建: core=2, max=4, queue=100");
+        return executor;
     }
 
     @Bean
-    public CacheRebuildService cacheRebuildService() {
+    public CacheRebuildService cacheRebuildService(
+            RedissonClient redissonClient,
+            SqlSessionFactory sqlSessionFactory) {
         CacheRebuildService service = new CacheRebuildService();
         service.setRedissonClient(redissonClient);
-        service.setVideoMapper(videoMapper);
+        service.setVideoMapper(getVideoMapper(sqlSessionFactory));
         service.setExecutor(cacheRebuildExecutor());
+        logger.info("CacheRebuildService 已创建");
         return service;
     }
 
     @Bean
-    public CacheRebuildListener cacheRebuildListener() {
+    public CacheRebuildListener cacheRebuildListener(
+            RedissonClient redissonClient,
+            SqlSessionFactory sqlSessionFactory) {
         CacheRebuildListener listener = new CacheRebuildListener();
         listener.setRedissonClient(redissonClient);
-        listener.setVideoMapper(videoMapper);
+        listener.setVideoMapper(getVideoMapper(sqlSessionFactory));
         listener.setExecutor(cacheRebuildExecutor());
-        listener.setCacheRebuildService(cacheRebuildService());
+        listener.setCacheRebuildService(cacheRebuildService(redissonClient, sqlSessionFactory));
         listener.register();
-        logger.info("已订阅缓存重建 Topic: {}", RedisConstant.CACHE_REBUILD_TOPIC);
         return listener;
     }
 
-    //无参@Bean，仅暴露 RTopic 供 DI 注入。确保 cacheRebuildListener() 已执行。
     @Bean
-    public RTopic cacheRebuildTopic() {
-        //cacheRebuildListener()已被createBean()调用过或即将被调用，
-        //通过方法调用确保执行顺序（DI 框架的createBean会缓存@Bean结果，不会重复执行）
-        return cacheRebuildListener().getTopic();
+    public RTopic cacheRebuildTopic(
+            RedissonClient redissonClient,
+            SqlSessionFactory sqlSessionFactory) {
+        RTopic topic = cacheRebuildListener(redissonClient, sqlSessionFactory).getTopic();
+        logger.info("cacheRebuildTopic Bean 已创建");
+        return topic;
+    }
+
+    private VideoMapper getVideoMapper(SqlSessionFactory factory) {
+        return factory.getSqlSession().getMapper(VideoMapper.class);
     }
 
     private static ThreadFactory newThreadFactory() {

@@ -1,5 +1,8 @@
 package com.topview.session;
 
+import java.lang.reflect.Method;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
@@ -86,8 +89,22 @@ public class DefaultSqlSession implements SqlSession {
             if (mapperMethod.getSqlCommandType() != MapperMethod.SqlCommandType.SELECT) {
                 throw new RuntimeException("当前方法不是查询方法");
             }
-            Class<T> resultType = (Class<T>) mapperMethod.getReturnType();
-            return sqlExecutor.queryForList(connection, mapperMethod, params, resultType);
+            // 提取 List<T> 中的泛型参数类型
+            Method method = mapperMethod.getMethod();
+            Type genericReturnType = method.getGenericReturnType();
+            Class<T> resultType;
+            if (genericReturnType instanceof ParameterizedType pt) {
+                Type[] typeArgs = pt.getActualTypeArguments();
+                if (typeArgs.length > 0 && typeArgs[0] instanceof Class) {
+                    resultType = (Class<T>) typeArgs[0];
+                } else {
+                    resultType = (Class<T>) mapperMethod.getReturnType();
+                }
+            } else {
+                resultType = (Class<T>) mapperMethod.getReturnType();
+            }
+            java.util.List<T> result = sqlExecutor.queryForList(connection, mapperMethod, params, resultType);
+            return result;
         } catch (Exception e) {
             e.printStackTrace();
             return null;

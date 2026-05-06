@@ -63,14 +63,26 @@ public class CacheRebuildListener {
      * 注册到 Redis Topic，开始监听缓存重建消息。
      */
     public void register() {
+        if (sharedTopic != null) {
+            logger.debug("缓存重建 Topic 已订阅，跳过");
+            return;
+        }
+        logger.info("开始注册缓存重建 Topic");
         sharedTopic = redissonClient.getTopic(RedisConstant.CACHE_REBUILD_TOPIC);
+        logger.info("已订阅缓存重建 Topic: {}", RedisConstant.CACHE_REBUILD_TOPIC);
         sharedTopic.addListener(CacheRebuildMessage.class, (CharSequence channel, CacheRebuildMessage msg) -> {
             logger.info("收到缓存重建消息: {}", msg);
             executor.submit(() -> {
                 try {
                     switch (msg.getType()) {
-                        case SORT_CACHE -> cacheRebuildService.rebuildSortCache(msg.getGroupId(), msg.getSort());
-                        case DETAIL_HASH -> cacheRebuildService.rebuildDetailHashCache();
+                        case SORT_CACHE -> {
+                            logger.info("触发重建排序缓存: groupId={}, sort={}", msg.getGroupId(), msg.getSort());
+                            cacheRebuildService.rebuildSortCache(msg.getGroupId(), msg.getSort());
+                        }
+                        case DETAIL_HASH -> {
+                            logger.info("触发重建详情缓存");
+                            cacheRebuildService.rebuildDetailHashCache();
+                        }
                         case GROUP_COMPUTE -> logger.info("收到分组计算消息，暂未实现: userId={}", msg.getGroupId());
                     }
                 } catch (Exception e) {

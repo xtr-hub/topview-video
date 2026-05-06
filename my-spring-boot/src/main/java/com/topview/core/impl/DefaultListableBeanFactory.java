@@ -96,49 +96,155 @@ public class DefaultListableBeanFactory implements BeanFactory {
         List<Method> beanMethod = beanDefinition.getAnnotatedMethods().getOrDefault(Bean.class, new ArrayList<>());
         for (Method method : beanMethod) {
             Parameter[] parameters = method.getParameters();
-            if(parameters.length > 0)
-                throw new IllegalArgumentException("@Bean注解的方法不支持参数传递");
-            if(Modifier.isStatic(method.getModifiers()))
-                throw new IllegalAccessException("@Bean注解的方法不能是静态方法");
+            Object[] args = resolveBeanMethodArgs(parameters);
             logger.debug("执行@Bean方法: {}", method.getName());
-            Object configBean = method.invoke(object);
+            Object configBean = method.invoke(object, args);
             if(configBean == null) {
                 logger.warn("@Bean注解的方法没有正确装配: {}", method.getName());
             }
             if (configBean != null) {
-                singletonCache.put(configBean.getClass().getSimpleName(), configBean);//坑！getSimpleName()会返回实现类类名，而不是接口类名
+                singletonCache.put(configBean.getClass().getSimpleName(), configBean);
                 logger.debug("@Bean创建的Bean已缓存: {}", configBean.getClass().getSimpleName());
             }
         }
     }
 
     /**
+     * 解析@Bean方法的参数，通过getBean()获取对应的依赖
+     */
+    private Object[] resolveBeanMethodArgs(Parameter[] parameters) {
+        if (parameters == null || parameters.length == 0) return null;
+        Object[] args = new Object[parameters.length];
+        for (int i = 0; i < parameters.length; i++) {
+            Class<?> paramType = parameters[i].getType();
+            args[i] = getBean(paramType);
+            if (args[i] == null) {
+                throw new IllegalArgumentException("无法解析 @Bean 方法参数: " + paramType.getSimpleName());
+            }
+        }
+        return args;
+    }
+
+    /**
+     * 对 CONFIG Bean 进行拓扑排序，确保依赖关系正确的处理顺序。
+     * 扫描 @Bean 方法参数类型，如果该类型由另一个 CONFIG Bean 的 @Bean 提供，则产生依赖。
+     */
+    private List<BeanDefinition> sortConfigBeans() {
+        // 收集所有 CONFIG bean
+        List<BeanDefinition> configBeans = new ArrayList<>();
+        for (Map.Entry<String, BeanDefinition> entry : beanDefinitionMap.entrySet()) {
+            if (entry.getValue().getBeanType() == BeanDefinition.BeanType.CONFIG) {
+                configBeans.add(entry.getValue());
+            }
+        }
+
+        // 建立 "返回值类型 -> CONFIG bean名" 映射
+        Map<Class<?>, String> typeToConfig = new HashMap<>();
+        for (BeanDefinition config : configBeans) {
+            for (Method method : config.getAnnotatedMethods().getOrDefault(Bean.class, Collections.emptyList())) {
+                typeToConfig.put(method.getReturnType(), config.getBeanName());
+            }
+        }
+        logger.debug("@Bean提供的类型: {}", typeToConfig.values());
+
+        //构建依赖图
+        Map<String, Set<String>> graph = new HashMap<>();
+        Map<String, BeanDefinition> nameToDef = new HashMap<>();
+        for (BeanDefinition config : configBeans) {
+            Set<String> deps = new HashSet<>();
+            for (Method method : config.getAnnotatedMethods().getOrDefault(Bean.class, Collections.emptyList())) {
+                for (Parameter param : method.getParameters()) {
+                    String provider = typeToConfig.get(param.getType());
+                    if (provider != null && !provider.equals(config.getBeanName())) {
+                        deps.add(provider);
+                    }
+                }
+            }
+            graph.put(config.getBeanName(), deps);
+            nameToDef.put(config.getBeanName(), config);
+            logger.debug("CONFIG {} 的依赖: {}", config.getBeanName(), deps);
+        }
+
+        //Kahn算法拓扑排序
+        Map<String, Integer> inDegree = new HashMap<>();
+        for (String node : graph.keySet()) {
+            inDegree.put(node, 0);
+        }
+        for (String node : graph.keySet()) {
+            for (String dep : graph.get(node)) {
+                inDegree.put(node, inDegree.getOrDefault(node, 0) + 1);
+            }
+        }
+
+        Queue<String> queue = new LinkedList<>();
+        for (String node : nameToDef.keySet()) {
+            if (inDegree.getOrDefault(node, 0) == 0) {
+                queue.offer(node);
+            }
+        }
+
+        List<BeanDefinition> sorted = new ArrayList<>();
+        while (!queue.isEmpty()) {
+            String node = queue.poll();
+            sorted.add(nameToDef.get(node));
+            for (Map.Entry<String, Set<String>> entry : graph.entrySet()) {
+                if (entry.getValue().contains(node)) {
+                    int newDegree = inDegree.get(entry.getKey()) - 1;
+                    inDegree.put(entry.getKey(), newDegree);
+                    if (newDegree == 0) {
+                        queue.offer(entry.getKey());
+                    }
+                }
+            }
+        }
+
+        if (sorted.size() == graph.size()) {
+            logger.debug("CONFIG Bean处理顺序: {}", sorted.stream().map(BeanDefinition::getBeanName).toList());
+            return sorted;
+        }
+
+        //部分排序成功：已排序的在前，未排序的追加在后
+        logger.warn("CONFIG Bean拓扑排序不完整({}/{})，已排序{}在前，其余追加", sorted.size(), graph.size(), sorted.stream().map(BeanDefinition::getBeanName).toList());
+        Set<String> sortedNames = new HashSet<>();
+        for (BeanDefinition def : sorted) {
+            sortedNames.add(def.getBeanName());
+        }
+        for (Map.Entry<String, BeanDefinition> entry : nameToDef.entrySet()) {
+            if (!sortedNames.contains(entry.getKey())) {
+                sorted.add(entry.getValue());
+            }
+        }
+        return sorted;
+    }
+
+    /**
      * 创建所有需要的类的单例缓存
      */
     public void preInstantiateSingletons(){
-        logger.info("开始预实例化所有单例Bean");
-        //先实例化所有配置类确保@Bean方法先执行，必须这么做！因为如果其他类依赖这个东西，又因为注册表没有这个，那就无法正常注入！
+        logger.info("===== IOC容器开始预实例化所有单例Bean =====");
+        // 先实例化所有配置类确保@Bean方法先执行
+        List<BeanDefinition> sortedConfigs = sortConfigBeans();
+        logger.info("CONFIG Bean排序结果: {}", sortedConfigs.stream().map(BeanDefinition::getBeanName).toList());
         int configCount = 0;
-        for (Map.Entry<String, BeanDefinition> entry : beanDefinitionMap.entrySet()) {
-            BeanDefinition beanDefinition = entry.getValue();
-            if(beanDefinition != null && beanDefinition.getBeanType() == BeanDefinition.BeanType.CONFIG) {
-                logger.debug("优先实例化配置类: {}", entry.getKey());
-                getBean(entry.getKey());
-                configCount++;
-            }
+        for (BeanDefinition beanDefinition : sortedConfigs) {
+            logger.info("实例化配置类: {}", beanDefinition.getBeanName());
+            getBean(beanDefinition.getBeanName());
+            configCount++;
         }
-        logger.info("配置类实例化完成，共 {} 个", configCount);
+        logger.info("配置类实例化完成: {}个", configCount);
         
         // 再实例化其他 bean
         int otherCount = 0;
         for (Map.Entry<String, BeanDefinition> entry : beanDefinitionMap.entrySet()) {
             BeanDefinition beanDefinition = entry.getValue();
             if(beanDefinition != null && beanDefinition.getBeanType() != BeanDefinition.BeanType.CONFIG) {
+                logger.info("实例化Bean: {}", entry.getKey());
                 getBean(entry.getKey());
                 otherCount++;
             }
         }
-        logger.info("其他Bean实例化完成，共 {} 个", otherCount);
+        logger.info("其他Bean实例化完成: {}个", otherCount);
+        logger.info("===== IOC容器预实例化完成 =====");
     }
 
     /**

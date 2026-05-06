@@ -29,18 +29,18 @@ public class SqlExecutor {
     public <T> T queryForObject(Connection connection, MapperMethod mapperMethod, Object[] params, Class<T> resultType)
             throws SQLException {
         String sql = mapperMethod.getSql();
-        logger.debug("执行查询（单对象）: {}", sql);
+        logger.info("SQL查询[单对象]: {} 参数: {}", sql, formatParams(params));
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             setParameters(statement, params);
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (resultSet.next()) {
                     T result = mapResultSet(resultSet, resultType, mapperMethod.getResults());
-                    logger.debug("查询成功，返回对象: {}", resultType.getSimpleName());
+                    logger.info("SQL查询完成: 返回1条");
                     return result;
                 }
             }
         }
-        logger.debug("查询结果为空");
+        logger.info("SQL查询完成: 无结果");
         return null;
     }
 
@@ -51,7 +51,7 @@ public class SqlExecutor {
             Class<T> resultType)
             throws SQLException {
         String sql = mapperMethod.getSql();
-        logger.debug("执行查询（列表）: {}", sql);
+        logger.info("SQL查询[列表]: {} 参数: {}", sql, formatParams(params));
         List<T> list = new ArrayList<>();
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             setParameters(statement, params);
@@ -61,7 +61,7 @@ public class SqlExecutor {
                 }
             }
         }
-        logger.debug("查询成功，返回 {} 条记录", list.size());
+        logger.info("SQL查询完成: {}条", list.size());
         return list;
     }
 
@@ -70,25 +70,24 @@ public class SqlExecutor {
      */
     public int update(Connection connection, MapperMethod mapperMethod, Object[] params) throws SQLException {
         String sql = mapperMethod.getSql();
-        logger.debug("执行更新操作: {}", sql);
+        logger.info("SQL更新[{}]: {} 参数: {}", mapperMethod.getSqlCommandType(), sql, formatParams(params));
         try (PreparedStatement statement = connection.prepareStatement(sql, PreparedStatement.RETURN_GENERATED_KEYS)) {
             setParameters(statement, params);
             if (mapperMethod.getSqlCommandType() == SqlCommandType.INSERT && mapperMethod.getOptions() != null) {
                 try (ResultSet resultSet = statement.getGeneratedKeys()) {
                     if (resultSet.next()) {
                         Object key = resultSet.getObject(1);
-                        // 利用反射赋值给id,这里默认id是第一个参数的字段
                         Field field = params[0].getClass().getDeclaredField("id");
                         field.setAccessible(true);
                         field.set(params[0], key);
-                        logger.debug("插入成功，生成主键: {}", key);
+                        logger.info("INSERT完成, 生成主键: {}", key);
                     }
                 } catch (NoSuchFieldException | SecurityException | IllegalArgumentException | IllegalAccessException e) {
                     logger.warn("获取生成的主键失败", e);
                 }
             }
             int rows = statement.executeUpdate();
-            logger.debug("更新操作完成，影响行数: {}", rows);
+            logger.info("SQL更新完成: 影响{}行", rows);
             return rows;
         }
     }
@@ -166,6 +165,20 @@ public class SqlExecutor {
             }
         }
         return object;
+    }
+
+    /**
+     * 格式化参数用于日志输出
+     */
+    private String formatParams(Object[] params) {
+        if (params == null || params.length == 0) return "[]";
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < params.length; i++) {
+            if (i > 0) sb.append(", ");
+            sb.append(params[i] != null ? params[i].toString() : "null");
+        }
+        sb.append("]");
+        return sb.toString();
     }
 
     /**

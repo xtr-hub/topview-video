@@ -129,11 +129,16 @@ public class CacheRebuildService {
      * 同步补足缺失视频（在请求线程内执行）。
      */
     public List<Video> fillGaps(Set<String> existingIds, int neededCount, String sort) {
+        logger.info("开始同步补足缺失视频: 已有ID={}, 需要补足={}", existingIds != null ? existingIds.size() : 0, neededCount);
         if (existingIds == null || existingIds.isEmpty() || neededCount <= 0) {
+            logger.debug("无需补足: existingIds={}, neededCount={}", existingIds, neededCount);
             return Collections.emptyList();
         }
         List<Long> idList = existingIds.stream().map(Long::parseLong).toList();
-        return videoMapper.listVideosNotIn(idList, sort, neededCount);
+        logger.debug("查询未包含ID: {}, sort={}, limit={}", idList, sort, neededCount);
+        List<Video> result = videoMapper.listVideosNotIn(idList, sort, neededCount);
+        logger.info("同步补足完成, 返回: {}条", result != null ? result.size() : 0);
+        return result;
     }
 
     private double resolveScore(Video v, String sort, int index) {

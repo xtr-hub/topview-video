@@ -3,6 +3,7 @@ package com.topview.core.impl;
 import com.sun.net.httpserver.Filter;
 import com.sun.net.httpserver.HttpServer;
 import com.topview.hender.AbstractHandler;
+import com.topview.hender.StaticResourceHandler;
 import com.topview.model.AbstractController;
 import com.topview.model.BeanDefinition;
 import org.slf4j.Logger;
@@ -57,6 +58,10 @@ public class SpringApplication {
                     break;
                 }
             }
+
+            // 注册静态资源处理器（不经过 Filter 链）
+            server.createContext("/uploads", new StaticResourceHandler("uploads"));
+            logger.info("静态资源处理器已注册: /uploads/*");
 
             //如果有Controller,就会注册Handler
             if (hasController) {
