@@ -17,8 +17,8 @@ public class RedissonConfig {
 
         Config config = new Config();
         config.useSingleServer()
-                .setAddress("redis://192.168.100.128:6379")
-                .setPassword("123321")      // 没有密码可去掉
+                .setAddress("redis://localhost:6379")
+                .setPassword("123456")      // 没有密码可去掉
                 .setDatabase(0)
                 .setConnectionMinimumIdleSize(10)   // 最小连接数
                 .setConnectionPoolSize(64)          // 连接池大小
