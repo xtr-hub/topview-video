@@ -6,7 +6,7 @@ import com.topview.entity.Video;
 import com.topview.model.ParseResult;
 import com.topview.result.PageResult;
 import com.topview.result.Result;
-import com.topview.service.CommentService;
+import com.topview.server.CommentService;
 import com.topview.server.VideoServer;
 import com.topview.vo.CommentVO;
 import com.topview.vo.UploadVO;

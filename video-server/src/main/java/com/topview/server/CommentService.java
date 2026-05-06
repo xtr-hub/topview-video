@@ -1,4 +1,4 @@
-package com.topview.service;
+package com.topview.server;
 
 import com.topview.dto.CommentDTO;
 import com.topview.result.PageResult;

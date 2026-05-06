@@ -2,7 +2,7 @@ package com.topview.controller;
 
 import com.topview.annotation.*;
 import com.topview.result.Result;
-import com.topview.service.CommentService;
+import com.topview.server.CommentService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

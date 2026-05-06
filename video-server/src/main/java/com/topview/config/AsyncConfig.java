@@ -2,10 +2,9 @@ package com.topview.config;
 
 import com.topview.annotation.Bean;
 import com.topview.annotation.Configuration;
-import com.topview.constant.RedisConstant;
 import com.topview.listener.CacheRebuildListener;
 import com.topview.mapper.VideoMapper;
-import com.topview.service.CacheRebuildService;
+import com.topview.server.impl.CacheRebuildService;
 import com.topview.session.SqlSessionFactory;
 import org.redisson.api.RTopic;
 import org.redisson.api.RedissonClient;

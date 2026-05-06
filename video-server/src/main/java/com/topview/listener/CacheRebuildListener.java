@@ -1,25 +1,15 @@
 package com.topview.listener;
 
 import com.topview.constant.RedisConstant;
-import com.topview.entity.Video;
 import com.topview.mapper.VideoMapper;
 import com.topview.message.CacheRebuildMessage;
-import com.topview.service.CacheRebuildService;
-import org.redisson.api.RLock;
-import org.redisson.api.RMap;
-import org.redisson.api.RScoredSortedSet;
+import com.topview.server.impl.CacheRebuildService;
 import org.redisson.api.RTopic;
 import org.redisson.api.RedissonClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.time.ZoneOffset;
-import java.util.List;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * 缓存重建消息监听器。

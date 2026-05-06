@@ -2,7 +2,6 @@ package com.topview.server.impl;
 
 import com.topview.annotation.Autowired;
 import com.topview.annotation.Service;
-import com.topview.config.RedissonConfig;
 import com.topview.constant.RedisConstant;
 import com.topview.context.BaseContext;
 import com.topview.entity.Video;
@@ -13,7 +12,6 @@ import com.topview.model.ParseResult;
 import com.topview.result.PageResult;
 import com.topview.result.Result;
 import com.topview.server.VideoServer;
-import com.topview.service.CacheRebuildService;
 import com.topview.util.JsonUtil;
 import com.topview.utils.FileUtil;
 import com.topview.vo.UploadVO;
@@ -27,13 +25,10 @@ import java.util.*;
 import java.util.concurrent.TimeUnit;
 
 import org.redisson.api.RBucket;
-import org.redisson.api.RList;
-import org.redisson.api.RLock;
 import org.redisson.api.RMap;
 import org.redisson.api.RScoredSortedSet;
 import org.redisson.api.RTopic;
 import org.redisson.api.RedissonClient;
-import org.redisson.client.RedisClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

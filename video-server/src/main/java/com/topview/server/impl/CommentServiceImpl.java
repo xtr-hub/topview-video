@@ -9,7 +9,7 @@ import com.topview.mapper.CommentMapper;
 import com.topview.mapper.VideoMapper;
 import com.topview.result.PageResult;
 import com.topview.result.Result;
-import com.topview.service.CommentService;
+import com.topview.server.CommentService;
 import com.topview.vo.CommentVO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
