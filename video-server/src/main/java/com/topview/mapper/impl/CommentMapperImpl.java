@@ -86,4 +86,20 @@ public class CommentMapperImpl implements CommentMapper {
             return mapper.decrementVideoComments(videoId);
         });
     }
+
+    @Override
+    public Long countAllComments() {
+        return DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
+            CommentMapper mapper = session.getMapper(CommentMapper.class);
+            return mapper.countAllComments();
+        });
+    }
+
+    @Override
+    public List<Comment> listAllComments(Integer offset, Integer size, String keyword) {
+        return DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
+            CommentMapper mapper = session.getMapper(CommentMapper.class);
+            return mapper.listAllComments(offset, size, keyword);
+        });
+    }
 }

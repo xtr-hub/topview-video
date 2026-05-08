@@ -86,6 +86,10 @@ public class VideoProvider {
             sql.append("video_cover = ?, ");
             params.add(video.getVideoCover());
         }
+        if (video.getStatus() != null) {
+            sql.append("status = ?, ");
+            params.add(video.getStatus());
+        }
         if (video.getUpdateTime() != null) {
             sql.append("update_time = ?, ");
             params.add(video.getUpdateTime());
@@ -98,6 +102,36 @@ public class VideoProvider {
 
         sql.append(" WHERE id = ?");
         params.add(video.getId());
+
+        return new ProviderSQL(sql.toString(), params.toArray());
+    }
+
+    public ProviderSQL countAllVideos() {
+        String sql = "SELECT COUNT(*) FROM video";
+        return new ProviderSQL(sql, new Object[0]);
+    }
+
+    public ProviderSQL listAllForAdmin(Integer offset, Integer size, Byte status, String keyword) {
+        StringBuilder sql = new StringBuilder(
+                "SELECT v.*, u.username, u.image AS user_image "
+                + "FROM video v LEFT JOIN user u ON v.user_id = u.id ");
+        List<Object> params = new ArrayList<>();
+
+        boolean hasWhere = false;
+        if (status != null) {
+            sql.append("WHERE v.status = ? ");
+            params.add(status);
+            hasWhere = true;
+        }
+        if (keyword != null && !keyword.isBlank()) {
+            sql.append(hasWhere ? "AND " : "WHERE ");
+            sql.append("v.video_name LIKE CONCAT('%', ?, '%') ");
+            params.add(keyword);
+        }
+
+        sql.append("ORDER BY v.create_time DESC LIMIT ? OFFSET ?");
+        params.add(size);
+        params.add(offset);
 
         return new ProviderSQL(sql.toString(), params.toArray());
     }

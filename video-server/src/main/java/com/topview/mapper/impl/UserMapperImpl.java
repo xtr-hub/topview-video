@@ -8,6 +8,8 @@ import com.topview.entity.User;
 import com.topview.mapper.UserMapper;
 import com.topview.session.SqlSessionFactory;
 
+import java.util.List;
+
 @Component
 public class UserMapperImpl implements UserMapper {
 
@@ -50,6 +52,22 @@ public class UserMapperImpl implements UserMapper {
         DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
             UserMapper mapper = session.getMapper(UserMapper.class);
             mapper.update(user);
+        });
+    }
+
+    @Override
+    public Long countAllUsers() {
+        return DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
+            UserMapper mapper = session.getMapper(UserMapper.class);
+            return mapper.countAllUsers();
+        });
+    }
+
+    @Override
+    public List<User> listAllUsers(Integer offset, Integer size, String keyword) {
+        return DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
+            UserMapper mapper = session.getMapper(UserMapper.class);
+            return mapper.listAllUsers(offset, size, keyword);
         });
     }
 }

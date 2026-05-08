@@ -40,4 +40,28 @@ public class UserProvider {
 
         return new ProviderSQL(sql.toString(), params.toArray());
     }
+
+    public ProviderSQL countAllUsers() {
+        String sql = "SELECT COUNT(*) FROM user";
+        return new ProviderSQL(sql, new Object[0]);
+    }
+
+    public ProviderSQL listAllUsers(Integer offset, Integer size, String keyword) {
+        StringBuilder sql = new StringBuilder(
+                "SELECT id, username, phone, image, role, create_time, update_time "
+                + "FROM user ");
+        List<Object> params = new ArrayList<>();
+
+        if (keyword != null && !keyword.isBlank()) {
+            sql.append("WHERE username LIKE CONCAT('%', ?, '%') OR phone LIKE CONCAT('%', ?, '%') ");
+            params.add(keyword);
+            params.add(keyword);
+        }
+
+        sql.append("ORDER BY create_time DESC LIMIT ? OFFSET ?");
+        params.add(size);
+        params.add(offset);
+
+        return new ProviderSQL(sql.toString(), params.toArray());
+    }
 }

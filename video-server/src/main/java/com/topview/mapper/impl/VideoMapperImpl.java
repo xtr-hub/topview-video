@@ -76,4 +76,20 @@ public class VideoMapperImpl implements VideoMapper {
             return mapper.update(video);
         });
     }
+
+    @Override
+    public Long countAllVideos() {
+        return DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
+            VideoMapper mapper = session.getMapper(VideoMapper.class);
+            return mapper.countAllVideos();
+        });
+    }
+
+    @Override
+    public List<Video> listAllForAdmin(Integer offset, Integer size, Byte status, String keyword) {
+        return DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
+            VideoMapper mapper = session.getMapper(VideoMapper.class);
+            return mapper.listAllForAdmin(offset, size, status, keyword);
+        });
+    }
 }

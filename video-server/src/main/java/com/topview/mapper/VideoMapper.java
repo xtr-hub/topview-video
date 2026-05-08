@@ -33,4 +33,10 @@ public interface VideoMapper {
 
     @UpdateProvider(type = VideoProvider.class, method = "update")
     int update(Video video);
+
+    @SelectProvider(type = VideoProvider.class, method = "countAllVideos")
+    Long countAllVideos();
+
+    @SelectProvider(type = VideoProvider.class, method = "listAllForAdmin")
+    List<Video> listAllForAdmin(Integer offset, Integer size, Byte status, String keyword);
 }

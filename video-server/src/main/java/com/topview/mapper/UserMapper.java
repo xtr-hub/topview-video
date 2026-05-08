@@ -4,9 +4,12 @@ import com.topview.annotation.Insert;
 import com.topview.annotation.Mapper;
 import com.topview.annotation.Options;
 import com.topview.annotation.Select;
+import com.topview.annotation.SelectProvider;
 import com.topview.annotation.UpdateProvider;
 import com.topview.entity.User;
 import com.topview.provider.UserProvider;
+
+import java.util.List;
 
 @Mapper
 public interface UserMapper {
@@ -27,4 +30,10 @@ public interface UserMapper {
 
     @UpdateProvider(type = UserProvider.class, method = "update")
     void update(User user);
+
+    @SelectProvider(type = UserProvider.class, method = "countAllUsers")
+    Long countAllUsers();
+
+    @SelectProvider(type = UserProvider.class, method = "listAllUsers")
+    List<User> listAllUsers(Integer offset, Integer size, String keyword);
 }

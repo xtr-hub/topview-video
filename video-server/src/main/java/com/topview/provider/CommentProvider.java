@@ -62,4 +62,27 @@ public class CommentProvider {
         String sql = "UPDATE video SET comments_count = GREATEST(comments_count - 1, 0) WHERE id = ?";
         return new ProviderSQL(sql, new Object[]{videoId});
     }
+
+    public ProviderSQL countAllComments() {
+        String sql = "SELECT COUNT(*) FROM comment";
+        return new ProviderSQL(sql, new Object[0]);
+    }
+
+    public ProviderSQL listAllComments(Integer offset, Integer size, String keyword) {
+        StringBuilder sql = new StringBuilder(
+                "SELECT c.*, u.username, u.image AS user_image "
+                + "FROM comment c LEFT JOIN user u ON c.user_id = u.id ");
+        List<Object> params = new ArrayList<>();
+
+        if (keyword != null && !keyword.isBlank()) {
+            sql.append("WHERE c.content LIKE CONCAT('%', ?, '%') ");
+            params.add(keyword);
+        }
+
+        sql.append("ORDER BY c.create_time DESC LIMIT ? OFFSET ?");
+        params.add(size);
+        params.add(offset);
+
+        return new ProviderSQL(sql.toString(), params.toArray());
+    }
 }

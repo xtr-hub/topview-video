@@ -36,4 +36,10 @@ public interface CommentMapper {
 
     @UpdateProvider(type = CommentProvider.class, method = "decrementVideoComments")
     int decrementVideoComments(Long videoId);
+
+    @SelectProvider(type = CommentProvider.class, method = "countAllComments")
+    Long countAllComments();
+
+    @SelectProvider(type = CommentProvider.class, method = "listAllComments")
+    List<Comment> listAllComments(Integer offset, Integer size, String keyword);
 }
