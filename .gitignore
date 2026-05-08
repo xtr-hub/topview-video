@@ -76,3 +76,6 @@ conn-database/target/
 /uploads/
 /logs/
 /.qoder/
+.idea
+.claude
+.mvn
