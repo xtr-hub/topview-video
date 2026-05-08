@@ -234,6 +234,7 @@ public class VideoServerImpl implements VideoServer {
             //这里直接同步处理即可，重建缓存成本太高
             logger.info("视频详情缓存未命中，进行懒重建");
             video = videoMapper.getById(videoId);
+            if(video == null) return Result.error("视频不存在");
             map.put(String.valueOf(videoId), video);
         }
         logger.info("视频详情缓存命中");
