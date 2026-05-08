@@ -2,6 +2,7 @@ package com.topview.core.impl;
 
 import com.sun.net.httpserver.Filter;
 import com.sun.net.httpserver.HttpServer;
+import com.topview.fliter.RouteFilter;
 import com.topview.hender.AbstractHandler;
 import com.topview.hender.StaticResourceHandler;
 import com.topview.model.AbstractController;
@@ -70,7 +71,9 @@ public class SpringApplication {
                 logger.info("检测到Controller，注册HTTP处理器");
                 AbstractController abstractController = beanFactory.getController();
                 AbstractHandler handler = new AbstractHandler(abstractController);
-                server.createContext("/", handler).getFilters().addAll(filters);
+                var context = server.createContext("/", handler);
+                context.getFilters().add(new RouteFilter(abstractController));
+                context.getFilters().addAll(filters);
                 logger.info("HTTP处理器注册完成");
             } else {
                 logger.warn("未检测到Controller，将不注册HTTP处理器");

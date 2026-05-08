@@ -79,6 +79,7 @@ public class UserServerImpl implements UserServer {
                 user.setPassword(JwtUtil.hashPassword(password));
             }
             user.setRole((byte) 0);
+            user.setUsername(userDTO.getUsername());
             user.setCreateTime(LocalDateTime.now());
             user.setCreateTime(LocalDateTime.now());
             try {

@@ -227,13 +227,13 @@ public class  JwtUtil {
         }
         try {
             String[] parts = hashedPassword.split("\\$");
-            if (parts.length != 4 || !parts[1].equals("2a")) {
+            if (parts.length != 5 || !parts[1].equals("2a")) {
                 logger.debug("密码哈希格式不正确");
                 return false;
             }
             int cost = Integer.parseInt(parts[2]);
-            String salt = parts[3].substring(0, parts[3].lastIndexOf('$'));
-            String hash = parts[3].substring(parts[3].lastIndexOf('$') + 1);
+            String salt = parts[3];
+            String hash = parts[4];
             String computedHash = bcryptHash(password, salt);
             boolean match = constantTimeEquals(hash, computedHash);
             if (!match) {
