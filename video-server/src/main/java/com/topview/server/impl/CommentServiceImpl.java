@@ -11,8 +11,6 @@ import com.topview.result.PageResult;
 import com.topview.result.Result;
 import com.topview.server.CommentService;
 import com.topview.vo.CommentVO;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -20,8 +18,6 @@ import java.util.List;
 
 @Service
 public class CommentServiceImpl implements CommentService {
-
-    private static final Logger logger = LoggerFactory.getLogger(CommentServiceImpl.class);
 
     @Autowired
     private CommentMapper commentMapper;
@@ -48,7 +44,6 @@ public class CommentServiceImpl implements CommentService {
 
         commentMapper.insert(comment);
         commentMapper.incrementVideoComments(videoId);
-        logger.info("发表评论成功，评论ID: {}, 用户ID: {}", comment.getId(), userId);
         return Result.success(toVO(comment));
     }
 
@@ -82,7 +77,6 @@ public class CommentServiceImpl implements CommentService {
 
         commentMapper.insert(comment);
         commentMapper.incrementVideoComments(videoId);
-        logger.info("回复评论成功，评论ID: {}, 用户ID: {}", comment.getId(), userId);
         return Result.success(toVO(comment));
     }
 
@@ -112,7 +106,6 @@ public class CommentServiceImpl implements CommentService {
         }
 
         commentMapper.incrementLikeCount(commentId);
-        logger.info("点赞评论成功，评论ID: {}, 用户ID: {}", commentId, userId);
         return Result.success();
     }
 
@@ -133,7 +126,6 @@ public class CommentServiceImpl implements CommentService {
 
         commentMapper.deleteById(commentId);
         commentMapper.decrementVideoComments(comment.getVideoId());
-        logger.info("删除评论成功，评论ID: {}, 用户ID: {}", commentId, userId);
         return Result.success();
     }
 

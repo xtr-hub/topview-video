@@ -21,13 +21,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 @Service
 public class AdminServiceImpl implements AdminService {
-
-    private static final Logger logger = LoggerFactory.getLogger(AdminServiceImpl.class);
 
     @Autowired
     private VideoMapper videoMapper;
@@ -98,7 +93,6 @@ public class AdminServiceImpl implements AdminService {
         updateVideo.setUpdateTime(LocalDateTime.now());
         videoMapper.update(updateVideo);
 
-        logger.info("管理员审核视频，视频ID: {}, 新状态: {}", videoId, status);
         return Result.success();
     }
 
@@ -143,7 +137,6 @@ public class AdminServiceImpl implements AdminService {
         updateUser.setRole(role);
         userMapper.update(updateUser);
 
-        logger.info("管理员修改用户角色，用户ID: {}, 新角色: {}", userId, role);
         return Result.success();
     }
 

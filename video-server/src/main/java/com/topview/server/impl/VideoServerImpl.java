@@ -55,38 +55,30 @@ public class VideoServerImpl implements VideoServer {
 
     @Override
     public Result<UploadVO> upload(ParseResult parse) {
-        logger.info("开始视频上传");
         if (parse == null) {
-            logger.error("ParseResult参数为空");
             return Result.error("请求数据为空");
         }
 
         Long userId = BaseContext.getCurrentId();
         if (userId == null) {
-            logger.warn("上传失败: 未获取到当前用户ID");
             return Result.error("请先登录");
         }
 
-        logger.info("上传用户ID: {}", userId);
         Map<String, String> fields = parse.getFields();
         Map<String, FilePart> files = parse.getFiles();
         UploadVO uploadVO = new UploadVO();
         String videoName = fields.get("video_name");
         if (videoName == null) {
-            logger.warn("上传失败: 视频名字为空");
             return Result.error("请上传视频名字");
         }
         uploadVO.setVideoName(videoName);
-        logger.debug("视频名称: {}", videoName);
 
         // 处理封面
-        logger.info("开始处理视频封面");
         FilePart videoCover = files.get("video_cover");
         if (videoCover != null) {
             byte[] coverData = videoCover.getData();
             if (coverData != null && coverData.length > 0) {
                 if (videoCover.getContentType() == null || !videoCover.getContentType().startsWith("image")) {
-                    logger.warn("上传失败: 视频封面不是图片格式, contentType={}", videoCover.getContentType());
                     return Result.error("传过来的视频封面不是图片");
                 }
                 String coverExt = getSafeExtension(videoCover.getFilename(), ".jpg");
@@ -94,39 +86,29 @@ public class VideoServerImpl implements VideoServer {
                 try {
                     FileUtil.write(coverData, IMAGE_PATH, coverUuid);
                     uploadVO.setVideoCover(BASE_URL + "/uploads/image/" + coverUuid);
-                    logger.info("视频封面保存成功: uuid={}", coverUuid);
                 } catch (IOException e) {
                     logger.error("封面保存失败", e);
                     return Result.error("封面保存失败: " + e.getMessage());
                 }
-            } else {
-                logger.debug("封面数据为空，跳过");
             }
-        } else {
-            logger.debug("未传封面，跳过");
         }
 
         // 处理视频文件
-        logger.info("开始处理视频文件");
         FilePart video = files.get("video");
         if (video == null) {
-            logger.warn("上传失败: 未传过来视频文件");
             return Result.error("请传过来视频文件");
         }
         if(video.getContentType() == null || !video.getContentType().startsWith("video")) {
-            logger.warn("上传失败: 文件格式不正确, contentType={}", video.getContentType());
             return Result.error("请传过来合适格式的文件");
         }
         byte[] videoData = video.getData();
         if(videoData == null || videoData.length == 0) {
-            logger.warn("上传失败: 视频文件为空");
             return Result.error("文件不存在");
         }
         String videoExt = getSafeExtension(video.getFilename(), ".mp4");
         String videoUuid = UUID.nameUUIDFromBytes(videoData) + videoExt;
         try {
             FileUtil.write(videoData, VIDEO_PATH, videoUuid);
-            logger.info("视频文件保存成功: uuid={}", videoUuid);
 
             File videoFile = new File(VIDEO_PATH + videoUuid);
             int duration = getVideoDuration(videoFile);
@@ -136,14 +118,11 @@ public class VideoServerImpl implements VideoServer {
             uploadVO.setVideoDuration(duration);
             uploadVO.setVideoSize((int) fileSize);
             uploadVO.setStatus(0);
-            logger.info("视频信息提取完成: 时长={}秒, 大小={}字节, 状态=审核中", duration, fileSize);
         } catch (IOException e) {
             logger.error("视频保存失败", e);
             return Result.error("视频保存失败: " + e.getMessage());
         }
 
-        // 保存数据库
-        logger.info("准备保存视频到数据库");
         Video newVideo = new Video();
         JsonUtil.copyToTargetObject(uploadVO, newVideo);
         newVideo.setUserId(userId);
@@ -152,41 +131,29 @@ public class VideoServerImpl implements VideoServer {
         newVideo.setUpdateTime(now);
         videoMapper.insert(newVideo);
         logger.info("视频上传成功, 视频ID: {}", newVideo.getId());
-        logger.info("视频上传完成");
         return Result.success(uploadVO);
     }
 
     @Override
     public Result<PageResult<Video>> queryListVideo(Integer page, Integer size, String sort) {
-        logger.info("开始查询视频列表");
-        logger.info("查询参数: page={}, size={}, sort={}", page, size, sort);
-
         Long userId = BaseContext.getCurrentId();
         if(userId == null) {
-            logger.warn("查询失败: 未登录");
             return Result.error("请先完成登陆");
         }
-        logger.info("当前用户ID: {}", userId);
 
         long groupId = getGroupId(userId);
         String zSetKey = RedisConstant.VIDEO_LIST + groupId + ":" + RedisConstant.SORT + sort;
-        logger.info("查询分组: {}, 排序: {}", groupId, sort);
-        logger.info("使用 ZSet: {}", zSetKey);
 
         int start = (page - 1) * size;
         int end = start + size - 1;
-        logger.info("分页范围: start={}, end={}", start, end);
 
         RScoredSortedSet<String> scoredSortedSet = redissonClient.getScoredSortedSet(zSetKey);
         Collection<String> idsCollection = scoredSortedSet.valueRangeReversed(start, end);
         Set<String> ids = idsCollection == null ? new HashSet<>() : new HashSet<>(idsCollection);
-        logger.info("ZSet 命中ID数: {}", ids.size());
 
         if(ids.isEmpty()){
-            logger.warn("ZSet 为空，触发异步缓存重建");
             cacheRebuildTopic.publish(CacheRebuildMessage.sortCache(groupId, sort));
             cacheRebuildTopic.publish(CacheRebuildMessage.detailHash());
-            logger.info("已发送缓存重建消息: sort={}, detailHash");
             return Result.success(new PageResult<>());
         }
 
@@ -194,9 +161,7 @@ public class VideoServerImpl implements VideoServer {
 
         if(ids.size() < size){
             int gapCount = size - ids.size();
-            logger.info("ZSet 数据不足(差{}条)，触发同步补足", gapCount);
             List<Video> gapVideos = cacheRebuildService.fillGaps(ids, gapCount, sort);
-            logger.info("同步补足视频数: {}", gapVideos.size());
             for(Video v : gapVideos){
                 double score = resolveScore(v, sort, 0);
                 scoredSortedSet.add(score, String.valueOf(v.getId()));
@@ -206,27 +171,19 @@ public class VideoServerImpl implements VideoServer {
 
         RMap<String, Video> map = redissonClient.getMap(RedisConstant.VIDEO_DETAIL_HASH);
         if(map == null || map.isEmpty()){
-            logger.warn("详情 Hash 为空，触发异步缓存重建");
             cacheRebuildTopic.publish(CacheRebuildMessage.detailHash());
             return Result.success(new PageResult<>());
         }
-        logger.info("详情 Hash 总记录数: {}", map.size());
 
         Map<String, Video> cacheIds = map.getAll(ids);
-        logger.info("详情 Hash 命中数: {}", cacheIds.size());
         videos.addAll(cacheIds.values().stream().toList());
 
         if(videos.size() < ids.size()){
             List<Long> missIds = ids.stream().filter(id -> !cacheIds.containsKey(id)).map(Long::parseLong).toList();
-            logger.warn("详情 Hash 未命中{}个ID: {}", missIds.size(), missIds);
-            logger.info("降级查询数据库");
             List<Video> missVideos = videoMapper.listByIds(missIds);
-            logger.info("数据库查询返回: {}条", missVideos.size());
             videos.addAll(missVideos);
         }
 
-        logger.info("查询完成, 最终返回视频数: {}, 总数: {}", videos.size(), map.size());
-        logger.info("查询视频列表完成");
         return Result.success(new PageResult<>(map.size(), videos));
     }
 
@@ -235,13 +192,10 @@ public class VideoServerImpl implements VideoServer {
         RMap<String, Video> map = redissonClient.getMap(RedisConstant.VIDEO_DETAIL_HASH);
         Video video = map.get(String.valueOf(videoId));
         if(video == null){
-            //这里直接同步处理即可，重建缓存成本太高
-            logger.info("视频详情缓存未命中，进行懒重建");
             video = videoMapper.getById(videoId);
             if(video == null) return Result.error("视频不存在");
             map.put(String.valueOf(videoId), video);
         }
-        logger.info("视频详情缓存命中");
         return Result.success(video);
     }
 
@@ -277,10 +231,9 @@ public class VideoServerImpl implements VideoServer {
             FileUtil.delete(IMAGE_PATH + coverFilename);
         }
 
-        cacheRebuildTopic.publish(CacheRebuildMessage.sortCache(RedisConstant.DEFAULT_GROUP_ID, "new"));
+        cacheRebuildTopic.publish(CacheRebuildMessage.sortCache(RedisConstant.DEFAULT_GROUP_ID, "latest"));
         cacheRebuildTopic.publish(CacheRebuildMessage.sortCache(RedisConstant.DEFAULT_GROUP_ID, "hot"));
         cacheRebuildTopic.publish(CacheRebuildMessage.sortCache(RedisConstant.DEFAULT_GROUP_ID, "like"));
-        cacheRebuildTopic.publish(CacheRebuildMessage.detailHash());
 
         return Result.success();
     }
@@ -348,15 +301,11 @@ public class VideoServerImpl implements VideoServer {
 
         if (existingVideo.getStatus() == 1) {
             cacheRebuildService.updateDetailHashEntry(updatedVideo);
-        } else {
-            cacheRebuildService.removeFromDetailHash(videoId);
         }
 
-        if (hasUpdate && updateVideo.getVideoName() != null) {
-            cacheRebuildTopic.publish(CacheRebuildMessage.sortCache(RedisConstant.DEFAULT_GROUP_ID, "new"));
-            cacheRebuildTopic.publish(CacheRebuildMessage.sortCache(RedisConstant.DEFAULT_GROUP_ID, "hot"));
-            cacheRebuildTopic.publish(CacheRebuildMessage.sortCache(RedisConstant.DEFAULT_GROUP_ID, "like"));
-        }
+        cacheRebuildTopic.publish(CacheRebuildMessage.sortCache(RedisConstant.DEFAULT_GROUP_ID, "latest"));
+        cacheRebuildTopic.publish(CacheRebuildMessage.sortCache(RedisConstant.DEFAULT_GROUP_ID, "hot"));
+        cacheRebuildTopic.publish(CacheRebuildMessage.sortCache(RedisConstant.DEFAULT_GROUP_ID, "like"));
 
         return Result.success(updatedVideo);
     }
@@ -379,11 +328,9 @@ public class VideoServerImpl implements VideoServer {
         RBucket<Long> groupBucket = redissonClient.getBucket(groupKey);
         Long cachedGroup = groupBucket.get();
         if(cachedGroup != null){
-            logger.debug("用户分组缓存命中: userId={}, groupId={}", userId, cachedGroup);
             return cachedGroup;
         }
 
-        logger.info("用户 {} 无分组缓存，使用默认分组 {}，触发异步计算", userId, RedisConstant.DEFAULT_GROUP_ID);
         cacheRebuildTopic.publish(CacheRebuildMessage.groupCompute(userId));
         groupBucket.set(RedisConstant.DEFAULT_GROUP_ID, RedisConstant.USER_GROUP_TTL, TimeUnit.HOURS);
         return RedisConstant.DEFAULT_GROUP_ID;
@@ -412,8 +359,7 @@ public class VideoServerImpl implements VideoServer {
         try (RandomAccessFile raf = new RandomAccessFile(videoFile, "r")) {
             return parseMP4Duration(raf);
         } catch (Exception e) {
-            logger.warn("获取视频时长失败", e);
-            System.err.println("获取视频时长失败: " + e.getMessage());
+            logger.warn("获取视频时长失败: {}", e.getMessage());
             return 0;
         }
     }

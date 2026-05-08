@@ -62,10 +62,8 @@ public class CacheRebuildService {
         RLock lock = redissonClient.getLock(lockKey);
         try {
             if (!lock.tryLock(0, RedisConstant.CACHE_REBUILD_LOCK_TTL, java.util.concurrent.TimeUnit.SECONDS)) {
-                logger.info("排序缓存重建被跳过(其他实例正在重建): groupId={}, sort={}", groupId, sort);
                 return;
             }
-            logger.info("开始重建排序缓存: groupId={}, sort={}", groupId, sort);
 
             List<Video> videos = videoMapper.listAllPublishedBySort(sort);
 
@@ -78,7 +76,6 @@ public class CacheRebuildService {
                 double score = resolveScore(v, sort, i);
                 zset.add(score, String.valueOf(v.getId()));
             }
-            logger.info("排序缓存重建完成: groupId={}, sort={}, count={}", groupId, sort, videos.size());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             logger.error("排序缓存重建被中断", e);
@@ -99,10 +96,8 @@ public class CacheRebuildService {
         RLock lock = redissonClient.getLock(lockKey);
         try {
             if (!lock.tryLock(0, RedisConstant.CACHE_REBUILD_LOCK_TTL, java.util.concurrent.TimeUnit.SECONDS)) {
-                logger.info("详情缓存重建被跳过(其他实例正在重建)");
                 return;
             }
-            logger.info("开始重建详情缓存");
 
             List<Video> videos = videoMapper.listAllPublished();
 
@@ -112,7 +107,6 @@ public class CacheRebuildService {
             for (Video v : videos) {
                 detailMap.put(String.valueOf(v.getId()), v);
             }
-            logger.info("详情缓存重建完成: count={}", videos.size());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             logger.error("详情缓存重建被中断", e);
@@ -129,15 +123,11 @@ public class CacheRebuildService {
      * 同步补足缺失视频（在请求线程内执行）。
      */
     public List<Video> fillGaps(Set<String> existingIds, int neededCount, String sort) {
-        logger.info("开始同步补足缺失视频: 已有ID={}, 需要补足={}", existingIds != null ? existingIds.size() : 0, neededCount);
         if (existingIds == null || existingIds.isEmpty() || neededCount <= 0) {
-            logger.debug("无需补足: existingIds={}, neededCount={}", existingIds, neededCount);
             return Collections.emptyList();
         }
         List<Long> idList = existingIds.stream().map(Long::parseLong).toList();
-        logger.debug("查询未包含ID: {}, sort={}, limit={}", idList, sort, neededCount);
         List<Video> result = videoMapper.listVideosNotIn(idList, sort, neededCount);
-        logger.info("同步补足完成, 返回: {}条", result != null ? result.size() : 0);
         return result;
     }
 
@@ -147,7 +137,6 @@ public class CacheRebuildService {
     public void removeFromDetailHash(Long videoId) {
         RMap<String, Video> detailMap = redissonClient.getMap(RedisConstant.VIDEO_DETAIL_HASH);
         detailMap.remove(String.valueOf(videoId));
-        logger.info("已从详情 Hash 移除视频: {}", videoId);
     }
 
     /**
@@ -156,7 +145,6 @@ public class CacheRebuildService {
     public void updateDetailHashEntry(Video video) {
         RMap<String, Video> detailMap = redissonClient.getMap(RedisConstant.VIDEO_DETAIL_HASH);
         detailMap.fastPut(String.valueOf(video.getId()), video);
-        logger.info("已更新详情 Hash 中的视频: {}", video.getId());
     }
 
     private double resolveScore(Video v, String sort, int index) {

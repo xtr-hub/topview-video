@@ -19,13 +19,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.regex.Pattern;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 @Filters
 public class TokenFilter extends Filter {
-
-    private static final Logger logger = LoggerFactory.getLogger(TokenFilter.class);
 
     @Autowired
     private RedissonClient redissonClient;
@@ -36,15 +31,12 @@ public class TokenFilter extends Filter {
         String method = exchange.getRequestMethod();
         if (path.equals("/user/login") || path.equals("/user/code") || path.equals("/api/video/list")
                 || (path.matches("/api/video/\\d+") && method.equals("GET"))) {
-            logger.debug("白名单路径，跳过Token校验: {}", path);
             chain.doFilter(exchange);
             return;
         }
 
-        logger.debug("开始Token校验，路径: {}", path);
         List<String> authorization = exchange.getRequestHeaders().get("authorization");
         if (authorization == null || authorization.isEmpty()) {
-            logger.warn("令牌校验失败，未提供authorization头");
             sendMessage(exchange, "令牌校验失败");
             return;
         }
@@ -52,14 +44,11 @@ public class TokenFilter extends Filter {
         RBucket<Long> bucket = redissonClient.getBucket(key);
         Long userId = bucket.get();
         if (userId == null) {
-            logger.warn("令牌不存在或已过期");
             sendMessage(exchange, "令牌不存在");
             return;
         }
         bucket.expire(Duration.of(RedisConstant.USER_TOKEN_TTL, ChronoUnit.MINUTES));
         BaseContext.setCurrentId(userId);
-        logger.debug("令牌校验成功，用户ID: {}", userId);
-        System.out.println("令牌校验成功");
         chain.doFilter(exchange);
     }
 

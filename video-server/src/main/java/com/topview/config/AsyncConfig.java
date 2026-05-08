@@ -8,8 +8,6 @@ import com.topview.server.impl.CacheRebuildService;
 import com.topview.session.SqlSessionFactory;
 import org.redisson.api.RTopic;
 import org.redisson.api.RedissonClient;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadFactory;
@@ -24,8 +22,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Configuration
 public class AsyncConfig {
 
-    private static final Logger logger = LoggerFactory.getLogger(AsyncConfig.class);
-
     @Bean
     public ThreadPoolExecutor cacheRebuildExecutor() {
         ThreadPoolExecutor executor = new ThreadPoolExecutor(
@@ -34,7 +30,6 @@ public class AsyncConfig {
                 newThreadFactory(),
                 new ThreadPoolExecutor.CallerRunsPolicy()
         );
-        logger.info("缓存重建线程池已创建: core=2, max=4, queue=100");
         return executor;
     }
 
@@ -46,7 +41,6 @@ public class AsyncConfig {
         service.setRedissonClient(redissonClient);
         service.setVideoMapper(getVideoMapper(sqlSessionFactory));
         service.setExecutor(cacheRebuildExecutor());
-        logger.info("CacheRebuildService 已创建");
         return service;
     }
 
@@ -68,7 +62,6 @@ public class AsyncConfig {
             RedissonClient redissonClient,
             SqlSessionFactory sqlSessionFactory) {
         RTopic topic = cacheRebuildListener(redissonClient, sqlSessionFactory).getTopic();
-        logger.info("cacheRebuildTopic Bean 已创建");
         return topic;
     }
 
