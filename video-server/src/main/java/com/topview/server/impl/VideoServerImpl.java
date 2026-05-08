@@ -4,7 +4,9 @@ import com.topview.annotation.Autowired;
 import com.topview.annotation.Service;
 import com.topview.constant.RedisConstant;
 import com.topview.context.BaseContext;
+import com.topview.entity.User;
 import com.topview.entity.Video;
+import com.topview.mapper.UserMapper;
 import com.topview.mapper.VideoMapper;
 import com.topview.message.CacheRebuildMessage;
 import com.topview.model.FilePart;
@@ -42,6 +44,8 @@ public class VideoServerImpl implements VideoServer {
     public static final String VIDEO_PATH = "uploads/video/";
     @Autowired
     private VideoMapper videoMapper;
+    @Autowired
+    private UserMapper userMapper;
     @Autowired
     private RedissonClient redissonClient;
     @Autowired
@@ -239,6 +243,131 @@ public class VideoServerImpl implements VideoServer {
         }
         logger.info("视频详情缓存命中");
         return Result.success(video);
+    }
+
+    @Override
+    public Result<Void> deleteVideo(long videoId) {
+        Long currentUserId = BaseContext.getCurrentId();
+        if (currentUserId == null) {
+            return Result.error("请先登录");
+        }
+
+        Video video = videoMapper.getById(videoId);
+        if (video == null) {
+            return Result.error("视频不存在");
+        }
+
+        User currentUser = userMapper.getById(currentUserId);
+        if (!video.getUserId().equals(currentUserId) && (currentUser == null || currentUser.getRole() != 1)) {
+            return Result.error("无权限删除");
+        }
+
+        if (video.getStatus() == 1) {
+            cacheRebuildService.removeFromDetailHash(videoId);
+        }
+
+        videoMapper.deleteById(videoId);
+
+        String videoFilename = extractFilenameFromUrl(video.getVideo());
+        if (videoFilename != null) {
+            FileUtil.delete(VIDEO_PATH + videoFilename);
+        }
+        String coverFilename = extractFilenameFromUrl(video.getVideoCover());
+        if (coverFilename != null) {
+            FileUtil.delete(IMAGE_PATH + coverFilename);
+        }
+
+        cacheRebuildTopic.publish(CacheRebuildMessage.sortCache(RedisConstant.DEFAULT_GROUP_ID, "new"));
+        cacheRebuildTopic.publish(CacheRebuildMessage.sortCache(RedisConstant.DEFAULT_GROUP_ID, "hot"));
+        cacheRebuildTopic.publish(CacheRebuildMessage.sortCache(RedisConstant.DEFAULT_GROUP_ID, "like"));
+        cacheRebuildTopic.publish(CacheRebuildMessage.detailHash());
+
+        return Result.success();
+    }
+
+    @Override
+    public Result<Video> updateVideo(long videoId, String videoName, ParseResult parseResult) {
+        Long currentUserId = BaseContext.getCurrentId();
+        if (currentUserId == null) {
+            return Result.error("请先登录");
+        }
+
+        Video existingVideo = videoMapper.getById(videoId);
+        if (existingVideo == null) {
+            return Result.error("视频不存在");
+        }
+
+        User currentUser = userMapper.getById(currentUserId);
+        if (!existingVideo.getUserId().equals(currentUserId) && (currentUser == null || currentUser.getRole() != 1)) {
+            return Result.error("无权限修改");
+        }
+
+        Video updateVideo = new Video();
+        updateVideo.setId(videoId);
+
+        boolean hasUpdate = false;
+        if (videoName != null && !videoName.isBlank()) {
+            updateVideo.setVideoName(videoName);
+            hasUpdate = true;
+        }
+
+        if (parseResult != null && parseResult.getFiles() != null) {
+            FilePart newCover = parseResult.getFiles().get("video_cover");
+            if (newCover != null && newCover.getData() != null && newCover.getData().length > 0) {
+                if (newCover.getContentType() == null || !newCover.getContentType().startsWith("image")) {
+                    return Result.error("封面文件格式不正确");
+                }
+                String coverExt = getSafeExtension(newCover.getFilename(), ".jpg");
+                String coverUuid = UUID.nameUUIDFromBytes(newCover.getData()) + coverExt;
+                try {
+                    FileUtil.write(newCover.getData(), IMAGE_PATH, coverUuid);
+                    String newCoverUrl = BASE_URL + "/uploads/image/" + coverUuid;
+                    updateVideo.setVideoCover(newCoverUrl);
+                    hasUpdate = true;
+
+                    String oldCoverFilename = extractFilenameFromUrl(existingVideo.getVideoCover());
+                    if (oldCoverFilename != null) {
+                        FileUtil.delete(IMAGE_PATH + oldCoverFilename);
+                    }
+                } catch (IOException e) {
+                    logger.error("封面保存失败", e);
+                    return Result.error("封面保存失败: " + e.getMessage());
+                }
+            }
+        }
+
+        updateVideo.setUpdateTime(LocalDateTime.now());
+
+        if (!hasUpdate) {
+            return Result.success(existingVideo);
+        }
+
+        videoMapper.update(updateVideo);
+
+        Video updatedVideo = videoMapper.getById(videoId);
+
+        if (existingVideo.getStatus() == 1) {
+            cacheRebuildService.updateDetailHashEntry(updatedVideo);
+        } else {
+            cacheRebuildService.removeFromDetailHash(videoId);
+        }
+
+        if (hasUpdate && updateVideo.getVideoName() != null) {
+            cacheRebuildTopic.publish(CacheRebuildMessage.sortCache(RedisConstant.DEFAULT_GROUP_ID, "new"));
+            cacheRebuildTopic.publish(CacheRebuildMessage.sortCache(RedisConstant.DEFAULT_GROUP_ID, "hot"));
+            cacheRebuildTopic.publish(CacheRebuildMessage.sortCache(RedisConstant.DEFAULT_GROUP_ID, "like"));
+        }
+
+        return Result.success(updatedVideo);
+    }
+
+    private String extractFilenameFromUrl(String url) {
+        if (url == null) return null;
+        int lastSlash = url.lastIndexOf("/");
+        if (lastSlash >= 0 && lastSlash < url.length() - 1) {
+            return url.substring(lastSlash + 1);
+        }
+        return null;
     }
 
 

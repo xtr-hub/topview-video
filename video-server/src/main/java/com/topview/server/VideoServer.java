@@ -12,4 +12,8 @@ public interface VideoServer {
     Result<PageResult<Video>> queryListVideo(Integer page, Integer size, String sort);
 
     Result<Video> queryVideo(long videoId);
+
+    Result<Void> deleteVideo(long videoId);
+
+    Result<Video> updateVideo(long videoId, String videoName, ParseResult parseResult);
 }

@@ -1,6 +1,7 @@
 package com.topview.provider;
 
 import com.topview.annotation.ProviderSQL;
+import com.topview.entity.Video;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -68,4 +69,36 @@ public class VideoProvider {
         return new ProviderSQL(sql.toString(), params.toArray());
     }
 
+    public ProviderSQL deleteById(Long id) {
+        String sql = "DELETE FROM video WHERE id = ?";
+        return new ProviderSQL(sql, new Object[]{id});
+    }
+
+    public ProviderSQL update(Video video) {
+        StringBuilder sql = new StringBuilder("UPDATE video SET ");
+        List<Object> params = new ArrayList<>();
+
+        if (video.getVideoName() != null) {
+            sql.append("video_name = ?, ");
+            params.add(video.getVideoName());
+        }
+        if (video.getVideoCover() != null) {
+            sql.append("video_cover = ?, ");
+            params.add(video.getVideoCover());
+        }
+        if (video.getUpdateTime() != null) {
+            sql.append("update_time = ?, ");
+            params.add(video.getUpdateTime());
+        }
+
+        if (params.isEmpty()) {
+            throw new IllegalArgumentException("至少需要一个非 null 字段");
+        }
+        sql.setLength(sql.length() - 2);
+
+        sql.append(" WHERE id = ?");
+        params.add(video.getId());
+
+        return new ProviderSQL(sql.toString(), params.toArray());
+    }
 }

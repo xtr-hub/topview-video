@@ -141,6 +141,24 @@ public class CacheRebuildService {
         return result;
     }
 
+    /**
+     * 直接从详情 Hash 中移除指定视频条目。
+     */
+    public void removeFromDetailHash(Long videoId) {
+        RMap<String, Video> detailMap = redissonClient.getMap(RedisConstant.VIDEO_DETAIL_HASH);
+        detailMap.remove(String.valueOf(videoId));
+        logger.info("已从详情 Hash 移除视频: {}", videoId);
+    }
+
+    /**
+     * 直接更新详情 Hash 中的视频条目。
+     */
+    public void updateDetailHashEntry(Video video) {
+        RMap<String, Video> detailMap = redissonClient.getMap(RedisConstant.VIDEO_DETAIL_HASH);
+        detailMap.fastPut(String.valueOf(video.getId()), video);
+        logger.info("已更新详情 Hash 中的视频: {}", video.getId());
+    }
+
     private double resolveScore(Video v, String sort, int index) {
         return switch (sort) {
             case "hot"  -> v.getPlayCount() != null ? v.getPlayCount().doubleValue() : 0;

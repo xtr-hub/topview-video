@@ -27,4 +27,10 @@ public interface VideoMapper {
 
     @Select("select * from video where id = ?")
     Video getById(long videoId);
+
+    @DeleteProvider(type = VideoProvider.class, method = "deleteById")
+    int deleteById(Long id);
+
+    @UpdateProvider(type = VideoProvider.class, method = "update")
+    int update(Video video);
 }

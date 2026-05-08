@@ -33,7 +33,9 @@ public class TokenFilter extends Filter {
     @Override
     public void doFilter(HttpExchange exchange, Chain chain) throws IOException {
         String path = exchange.getRequestURI().getPath();
-        if (path.equals("/user/login") || path.equals("/user/code") || path.equals("/api/video/list") || path.matches("/api/video/\\d+")) {
+        String method = exchange.getRequestMethod();
+        if (path.equals("/user/login") || path.equals("/user/code") || path.equals("/api/video/list")
+                || (path.matches("/api/video/\\d+") && method.equals("GET"))) {
             logger.debug("白名单路径，跳过Token校验: {}", path);
             chain.doFilter(exchange);
             return;

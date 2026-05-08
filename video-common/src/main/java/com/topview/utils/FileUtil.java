@@ -26,4 +26,21 @@ public class FileUtil {
         logger.debug("文件写入成功: {}", fullPath.toString());
     }
 
+    public static boolean delete(String filePath) {
+        logger.debug("删除文件: {}", filePath);
+        try {
+            Path path = Paths.get(filePath).normalize();
+            boolean deleted = Files.deleteIfExists(path);
+            if (deleted) {
+                logger.debug("文件删除成功: {}", path);
+            } else {
+                logger.warn("文件不存在，无需删除: {}", path);
+            }
+            return deleted;
+        } catch (IOException e) {
+            logger.error("文件删除失败: {}", filePath, e);
+            return false;
+        }
+    }
+
 }

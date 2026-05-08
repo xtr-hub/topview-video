@@ -60,4 +60,20 @@ public class VideoMapperImpl implements VideoMapper {
             return mapper.getById(videoId);
         });
     }
+
+    @Override
+    public int deleteById(Long id) {
+        return DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
+            VideoMapper mapper = session.getMapper(VideoMapper.class);
+            return mapper.deleteById(id);
+        });
+    }
+
+    @Override
+    public int update(Video video) {
+        return DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
+            VideoMapper mapper = session.getMapper(VideoMapper.class);
+            return mapper.update(video);
+        });
+    }
 }

@@ -73,4 +73,18 @@ public class VideoController {
         if (size < 1) size = 10;
         return commentService.listComments(videoId, page, size);
     }
+
+    @DeleteMapping("/{video_id}")
+    public Result<Void> delete(@PathVariable("video_id") long videoId) {
+        logger.info("收到视频删除请求，视频ID: {}", videoId);
+        return videoServer.deleteVideo(videoId);
+    }
+
+    @PutMapping("/{video_id}")
+    public Result<Video> update(@PathVariable("video_id") long videoId,
+                                 @RequestParam("videoName") String videoName,
+                                 ParseResult parse) {
+        logger.info("收到视频更新请求，视频ID: {}", videoId);
+        return videoServer.updateVideo(videoId, videoName, parse);
+    }
 }
