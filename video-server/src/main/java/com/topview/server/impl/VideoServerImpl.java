@@ -226,6 +226,20 @@ public class VideoServerImpl implements VideoServer {
         return Result.success(new PageResult<>(map.size(), videos));
     }
 
+    @Override
+    public Result<Video> queryVideo(long videoId) {
+        RMap<String, Video> map = redissonClient.getMap(RedisConstant.VIDEO_DETAIL_HASH);
+        Video video = map.get(String.valueOf(videoId));
+        if(video == null){
+            //这里直接同步处理即可，重建缓存成本太高
+            logger.info("视频详情缓存未命中，进行懒重建");
+            video = videoMapper.getById(videoId);
+            map.put(String.valueOf(videoId), video);
+        }
+        logger.info("视频详情缓存命中");
+        return Result.success(video);
+    }
+
 
     /**
      * 获取用户分组ID：先从 Redis 查，没有则返回默认分组并发消息触发异步计算。

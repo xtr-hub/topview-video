@@ -10,4 +10,6 @@ public interface VideoServer {
     Result<UploadVO> upload(ParseResult parse);
 
     Result<PageResult<Video>> queryListVideo(Integer page, Integer size, String sort);
+
+    Result<Video> queryVideo(long videoId);
 }

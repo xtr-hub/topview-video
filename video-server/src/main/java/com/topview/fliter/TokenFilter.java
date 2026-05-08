@@ -17,6 +17,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.regex.Pattern;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -31,7 +33,7 @@ public class TokenFilter extends Filter {
     @Override
     public void doFilter(HttpExchange exchange, Chain chain) throws IOException {
         String path = exchange.getRequestURI().getPath();
-        if (path.equals("/user/login") || path.equals("/user/code") || path.equals("/api/video/list")) {
+        if (path.equals("/user/login") || path.equals("/user/code") || path.equals("/api/video/list") || path.matches("/api/video/\\d+")) {
             logger.debug("白名单路径，跳过Token校验: {}", path);
             chain.doFilter(exchange);
             return;

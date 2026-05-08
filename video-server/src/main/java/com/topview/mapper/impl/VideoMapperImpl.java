@@ -52,4 +52,12 @@ public class VideoMapperImpl implements VideoMapper {
             return mapper.listVideosNotIn(excludeIds, sort, limit);
         });
     }
+
+    @Override
+    public Video getById(long videoId) {
+        return DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
+            VideoMapper mapper = session.getMapper(VideoMapper.class);
+            return mapper.getById(videoId);
+        });
+    }
 }

@@ -46,8 +46,20 @@ public class StaticResourceHandler implements HttpHandler {
     @Override
     public void handle(HttpExchange exchange) throws IOException {
         String path = exchange.getRequestURI().getPath();
+
+        // 根据请求路径前缀计算实际文件路径
+        String relative;
+        if (path.startsWith("/uploads/")) {
+            relative = path.substring("/uploads/".length());
+        } else if (path.startsWith("/static/")) {
+            relative = path.substring("/static/".length());
+        } else if (path.startsWith("/image/")) {
+            relative = path.substring("/image/".length());
+        } else {
+            relative = path.substring(1);
+        }
+
         // 安全检查：防止路径穿越
-        String relative = path.startsWith("/uploads/") ? path.substring("/uploads/".length()) : path.substring(1);
         if (relative.contains("..") || relative.isEmpty()) {
             logger.warn("非法静态资源请求: {}", path);
             exchange.sendResponseHeaders(403, 0);

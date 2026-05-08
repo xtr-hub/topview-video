@@ -44,6 +44,12 @@ public class VideoController {
         return videoServer.queryListVideo(page, size, sort);
     }
 
+    @GetMapping("/{video_id}")
+    public Result<Video> getDetail(@PathVariable("video_id") long videoId){
+        logger.info("接收到视频详情查询请求");
+        return videoServer.queryVideo(videoId);
+    }
+
     @PostMapping("/{video_id}/comment")
     public Result<CommentVO> publishComment(@PathVariable("video_id") long videoId,
                                              @RequestBody("commentDTO") CommentDTO dto) {
@@ -60,9 +66,11 @@ public class VideoController {
 
     @GetMapping("/{video_id}/comments")
     public Result<PageResult<CommentVO>> listComments(@PathVariable("video_id") long videoId,
-                                                        @RequestParam("page") Integer page,
-                                                        @RequestParam("size") Integer size) {
+                                                        @RequestParam("page") int page,
+                                                        @RequestParam("size") int size) {
         logger.info("收到获取评论列表请求，视频ID: {}", videoId);
+        if (page < 1) page = 1;
+        if (size < 1) size = 10;
         return commentService.listComments(videoId, page, size);
     }
 }

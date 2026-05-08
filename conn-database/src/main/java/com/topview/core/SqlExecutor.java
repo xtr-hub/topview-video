@@ -120,6 +120,20 @@ public class SqlExecutor {
      */
     private <T> T mapDefault(ResultSet resultSet, Class<T> clazz)
             throws SQLException {
+        // 处理包装类型：Long/Integer等没有无参构造函数，直接从ResultSet读取
+        if (clazz == Long.class || clazz == long.class) {
+            return clazz.cast(resultSet.getObject(1));
+        }
+        if (clazz == Integer.class || clazz == int.class) {
+            return clazz.cast(resultSet.getObject(1));
+        }
+        if (clazz == Double.class || clazz == double.class) {
+            return clazz.cast(resultSet.getObject(1));
+        }
+        if (clazz == String.class) {
+            return clazz.cast(resultSet.getString(1));
+        }
+
         T object;
         try {
             object = clazz.getDeclaredConstructor().newInstance();

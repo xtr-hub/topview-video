@@ -61,7 +61,9 @@ public class SpringApplication {
 
             // 注册静态资源处理器（不经过 Filter 链）
             server.createContext("/uploads", new StaticResourceHandler("uploads"));
-            logger.info("静态资源处理器已注册: /uploads/*");
+            server.createContext("/static", new StaticResourceHandler("uploads"));
+            server.createContext("/image", new StaticResourceHandler("uploads/image"));
+            logger.info("静态资源处理器已注册: /uploads/*, /static/*, /image/*");
 
             //如果有Controller,就会注册Handler
             if (hasController) {

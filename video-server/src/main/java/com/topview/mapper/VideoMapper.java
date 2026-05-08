@@ -24,4 +24,7 @@ public interface VideoMapper {
 
     @SelectProvider(type = VideoProvider.class, method = "listVideosNotIn")
     List<Video> listVideosNotIn(List<Long> excludeIds, String sort, int limit);
+
+    @Select("select * from video where id = ?")
+    Video getById(long videoId);
 }
