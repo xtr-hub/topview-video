@@ -128,9 +128,14 @@ public class MapperMethod {
                     boolean match = true;
                     if (args != null) {
                         for (int i = 0; i < args.length; i++) {
-                            if (args[i] != null && !paramTypes[i].isAssignableFrom(args[i].getClass())) {
-                                match = false;
-                                break;
+                            if (args[i] != null) {
+                                Class<?> argType = args[i].getClass();
+                                Class<?> paramType = paramTypes[i];
+                                // 处理基本类型和包装类型的兼容性问题
+                                if (!isTypeCompatible(paramType, argType)) {
+                                    match = false;
+                                    break;
+                                }
                             }
                         }
                     }
@@ -151,9 +156,14 @@ public class MapperMethod {
                         boolean match = true;
                         if (args != null) {
                             for (int i = 0; i < args.length; i++) {
-                                if (args[i] != null && !paramTypes[i].isAssignableFrom(args[i].getClass())) {
-                                    match = false;
-                                    break;
+                                if (args[i] != null) {
+                                    Class<?> argType = args[i].getClass();
+                                    Class<?> paramType = paramTypes[i];
+                                    // 处理基本类型和包装类型的兼容性问题
+                                    if (!isTypeCompatible(paramType, argType)) {
+                                        match = false;
+                                        break;
+                                    }
                                 }
                             }
                         }
@@ -166,6 +176,41 @@ public class MapperMethod {
             superClass = superClass.getSuperclass();
         }
         return null;
+    }
+
+    /**
+     * 检查参数类型是否兼容（包括基本类型和包装类型）
+     */
+    private boolean isTypeCompatible(Class<?> paramType, Class<?> argType) {
+        // 直接 assignable
+        if (paramType.isAssignableFrom(argType)) {
+            return true;
+        }
+        
+        // 处理基本类型和包装类型的对应关系
+        if (paramType.isPrimitive()) {
+            return isPrimitiveWrapperMatch(paramType, argType);
+        }
+        if (argType.isPrimitive()) {
+            return isPrimitiveWrapperMatch(argType, paramType);
+        }
+        
+        return false;
+    }
+
+    /**
+     * 检查基本类型和包装类型是否匹配
+     */
+    private boolean isPrimitiveWrapperMatch(Class<?> primitiveType, Class<?> wrapperType) {
+        if (primitiveType == int.class && wrapperType == Integer.class) return true;
+        if (primitiveType == long.class && wrapperType == Long.class) return true;
+        if (primitiveType == double.class && wrapperType == Double.class) return true;
+        if (primitiveType == float.class && wrapperType == Float.class) return true;
+        if (primitiveType == boolean.class && wrapperType == Boolean.class) return true;
+        if (primitiveType == char.class && wrapperType == Character.class) return true;
+        if (primitiveType == byte.class && wrapperType == Byte.class) return true;
+        if (primitiveType == short.class && wrapperType == Short.class) return true;
+        return false;
     }
 
     /**

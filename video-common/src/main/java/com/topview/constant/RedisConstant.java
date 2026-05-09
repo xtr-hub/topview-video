@@ -36,5 +36,7 @@ public class RedisConstant {
 
     public static long CACHE_REBUILD_LOCK_TTL = 30L;
 
+    public static long CACHE_REBUILD_SORT_LOCK_TTL = 5L;
+
     public static long DEFAULT_GROUP_ID = 0L;
 }

@@ -251,16 +251,14 @@ public class VideoServerImpl implements VideoServer {
             return Result.error("无权限删除");
         }
 
+        //同一事务内删除视频、评论、收藏，任一失败则整体回滚
+        videoMapper.deleteVideoWithCascade(videoId);
+
         if (video.getStatus() == 1) {
             cacheRebuildService.removeFromDetailHash(videoId);
         }
 
-        //更新其他关联表与缓存
-        videoMapper.deleteById(videoId);
-        List<Comment> comments = commentMapper.listByVideoId(videoId);
-        commentMapper.deleteAll(comments);
-        collectionMapper.deleteByVideoId(videoId);
-
+        //删除文件
         String videoFilename = extractFilenameFromUrl(video.getVideo());
         if (videoFilename != null) {
             FileUtil.delete(VIDEO_PATH + videoFilename);
@@ -296,8 +294,11 @@ public class VideoServerImpl implements VideoServer {
 
         Video updateVideo = new Video();
         updateVideo.setId(videoId);
-
+        String newCoverUrl = null;
+        String newCoverFilename = null;
+        String oldCoverFilename = null;
         boolean hasUpdate = false;
+
         if (videoName != null && !videoName.isBlank()) {
             updateVideo.setVideoName(videoName);
             hasUpdate = true;
@@ -310,21 +311,10 @@ public class VideoServerImpl implements VideoServer {
                     return Result.error("封面文件格式不正确");
                 }
                 String coverExt = getSafeExtension(newCover.getFilename(), ".jpg");
-                String coverUuid = UUID.nameUUIDFromBytes(newCover.getData()) + coverExt;
-                try {
-                    FileUtil.write(newCover.getData(), IMAGE_PATH, coverUuid);
-                    String newCoverUrl = BASE_URL + "/uploads/image/" + coverUuid;
-                    updateVideo.setVideoCover(newCoverUrl);
-                    hasUpdate = true;
-
-                    String oldCoverFilename = extractFilenameFromUrl(existingVideo.getVideoCover());
-                    if (oldCoverFilename != null) {
-                        FileUtil.delete(IMAGE_PATH + oldCoverFilename);
-                    }
-                } catch (IOException e) {
-                    logger.error("封面保存失败", e);
-                    return Result.error("封面保存失败: " + e.getMessage());
-                }
+                newCoverFilename = UUID.nameUUIDFromBytes(newCover.getData()) + coverExt;
+                newCoverUrl = BASE_URL + "/uploads/image/" + newCoverFilename;
+                oldCoverFilename = extractFilenameFromUrl(existingVideo.getVideoCover());
+                hasUpdate = true;
             }
         }
 
@@ -334,7 +324,22 @@ public class VideoServerImpl implements VideoServer {
             return Result.success(existingVideo);
         }
 
-        videoMapper.update(updateVideo);
+        //先更新数据库，成功后再处理文件
+        videoMapper.updateVideoWithCascade(updateVideo);
+
+        if (newCoverFilename != null) {
+            try {
+                FilePart newCover = parseResult.getFiles().get("video_cover");
+                updateVideo.setVideoCover(newCoverUrl);
+                FileUtil.write(newCover.getData(), IMAGE_PATH, newCoverFilename);
+                if (oldCoverFilename != null) {
+                    FileUtil.delete(IMAGE_PATH + oldCoverFilename);
+                }
+            } catch (IOException e) {
+                logger.error("新封面保存失败，数据库已更新", e);
+                return Result.error("新封面保存失败: " + e.getMessage());
+            }
+        }
 
         Video updatedVideo = videoMapper.getById(videoId);
 

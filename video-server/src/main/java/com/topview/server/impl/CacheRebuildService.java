@@ -62,7 +62,7 @@ public class CacheRebuildService {
         String lockKey = RedisKeyUtil.cacheRebuildLockKey("sort:" + groupId + ":" + sort);
         RLock lock = redissonClient.getLock(lockKey);
         try {
-            if (!lock.tryLock(0, RedisConstant.CACHE_REBUILD_LOCK_TTL, java.util.concurrent.TimeUnit.SECONDS)) {
+            if (!lock.tryLock(0, RedisConstant.CACHE_REBUILD_SORT_LOCK_TTL, java.util.concurrent.TimeUnit.MINUTES)) {
                 return;
             }
 
@@ -77,6 +77,8 @@ public class CacheRebuildService {
                 double score = resolveScore(v, sort, i);
                 zset.add(score, String.valueOf(v.getId()));
             }
+
+            logger.info("排序缓存重建完成: groupId={}, sort={}, 共{}条记录", groupId, sort, videos.size());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             logger.error("排序缓存重建被中断", e);
@@ -96,9 +98,11 @@ public class CacheRebuildService {
         String lockKey = RedisKeyUtil.cacheRebuildLockKey("detail:hash");
         RLock lock = redissonClient.getLock(lockKey);
         try {
-            if (!lock.tryLock(0, RedisConstant.CACHE_REBUILD_LOCK_TTL, java.util.concurrent.TimeUnit.SECONDS)) {
+            if (!lock.tryLock(0, RedisConstant.CACHE_REBUILD_SORT_LOCK_TTL, java.util.concurrent.TimeUnit.MINUTES)) {
                 return;
             }
+
+            logger.info("开始重建详情缓存");
 
             List<Video> videos = videoMapper.listAllPublished();
 
@@ -108,6 +112,8 @@ public class CacheRebuildService {
             for (Video v : videos) {
                 detailMap.put(String.valueOf(v.getId()), v);
             }
+
+            logger.info("详情缓存重建完成，共{}条记录", videos.size());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             logger.error("详情缓存重建被中断", e);

@@ -42,4 +42,9 @@ public interface VideoMapper {
 
     @SelectProvider(type = VideoProvider.class, method = "listForRecommend")
     List<Video> listForRecommend(List<Long> excludeIds, int offset, int limit);
+
+    //以下为事务型组合方法，需在同一事务内执行
+    void deleteVideoWithCascade(Long videoId);
+
+    void updateVideoWithCascade(Video video);
 }

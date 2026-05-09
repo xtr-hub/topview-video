@@ -3,7 +3,10 @@ package com.topview.mapper.impl;
 import com.topview.annotation.Autowired;
 import com.topview.annotation.Component;
 import com.topview.core.DatabaseManager;
+import com.topview.entity.Comment;
 import com.topview.entity.Video;
+import com.topview.mapper.CollectionMapper;
+import com.topview.mapper.CommentMapper;
 import com.topview.mapper.VideoMapper;
 import com.topview.session.SqlSessionFactory;
 
@@ -98,6 +101,30 @@ public class VideoMapperImpl implements VideoMapper {
         return DatabaseManager.executeWithSession(sqlSessionFactory, sqlSession -> {
             VideoMapper mapper = sqlSession.getMapper(VideoMapper.class);
             return mapper.listForRecommend(excludeIds, offset, limit);
+        });
+    }
+
+    @Override
+    public void deleteVideoWithCascade(Long videoId) {
+        DatabaseManager.executeWithSession(sqlSessionFactory, sqlSession -> {
+            //删除视频
+            VideoMapper videoMapper = sqlSession.getMapper(VideoMapper.class);
+            videoMapper.deleteById(videoId);
+            //删除关联评论
+            CommentMapper commentMapper = sqlSession.getMapper(CommentMapper.class);
+            List<Comment> comments = commentMapper.listByVideoId(videoId);
+            commentMapper.deleteAll(comments);
+            //删除关联收藏
+            CollectionMapper collectionMapper = sqlSession.getMapper(CollectionMapper.class);
+            collectionMapper.deleteByVideoId(videoId);
+        });
+    }
+
+    @Override
+    public void updateVideoWithCascade(Video video) {
+        DatabaseManager.executeWithSession(sqlSessionFactory, sqlSession -> {
+            VideoMapper mapper = sqlSession.getMapper(VideoMapper.class);
+            mapper.update(video);
         });
     }
 }
