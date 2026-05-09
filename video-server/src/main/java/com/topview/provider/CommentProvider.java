@@ -6,6 +6,8 @@ import com.topview.entity.Comment;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.StringJoiner;
 
 public class CommentProvider {
 
@@ -26,6 +28,14 @@ public class CommentProvider {
                 + "WHERE c.video_id = ? "
                 + "ORDER BY c.create_time DESC LIMIT ? OFFSET ?";
         return new ProviderSQL(sql, new Object[]{videoId, size, offset});
+    }
+
+    public ProviderSQL listByVideoId(Long videoId){
+        String sql = "select c.*, u.username, u.image AS user_image " +
+                "FROM comment c LEFT JOIN user u ON c.user_id = u.id " +
+                "WHERE c.video_id = ? " +
+                "ORDER BY c.create_time, id DESC";
+        return new ProviderSQL(sql, videoId);
     }
 
     public ProviderSQL countByVideoId(Long videoId) {
@@ -84,5 +94,15 @@ public class CommentProvider {
         params.add(offset);
 
         return new ProviderSQL(sql.toString(), params.toArray());
+    }
+
+    public ProviderSQL deleteAll(List<Comment> comments){
+        StringJoiner stringJoiner = new StringJoiner(", ");
+        List<Long> ids = comments.stream().map(Comment::getId).filter(Objects::nonNull)
+                .toList();
+        ids.forEach(id -> stringJoiner.add("?"));
+        String sql = "delete from comment " +
+                "where id in (" + stringJoiner.toString() + ")";
+        return new ProviderSQL(sql, ids.toArray());
     }
 }

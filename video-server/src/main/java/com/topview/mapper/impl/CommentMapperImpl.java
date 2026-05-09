@@ -72,6 +72,22 @@ public class CommentMapperImpl implements CommentMapper {
     }
 
     @Override
+    public int deleteAll(List<Comment> comments) {
+        return DatabaseManager.executeWithSession(sqlSessionFactory, sqlSession -> {
+            CommentMapper mapper = sqlSession.getMapper(CommentMapper.class);
+            return mapper.deleteAll(comments);
+        });
+    }
+
+    @Override
+    public List<Comment> listByVideoId(Long videoId) {
+        return DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
+            CommentMapper commentMapper = session.getMapper(CommentMapper.class);
+            return commentMapper.listByVideoId(videoId);
+        });
+    }
+
+    @Override
     public int incrementVideoComments(Long videoId) {
         return DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
             CommentMapper mapper = session.getMapper(CommentMapper.class);

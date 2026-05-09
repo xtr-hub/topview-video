@@ -33,6 +33,19 @@ public class Comment {
     public Comment() {
     }
 
+    public Comment(Long id, Long videoId, Long userId, String content, Long parentId, Long likedCount, LocalDateTime createTime, String username, String userImage) {
+        this.id = id;
+        this.videoId = videoId;
+        this.userId = userId;
+        this.content = content;
+        this.parentId = parentId;
+        this.likedCount = likedCount;
+        this.createTime = createTime;
+        this.username = username;
+        this.userImage = userImage;
+    }
+
+
     public Long getId() {
         return id;
     }
@@ -103,5 +116,9 @@ public class Comment {
 
     public void setUserImage(String userImage) {
         this.userImage = userImage;
+    }
+
+    public String toString() {
+        return "Comment{id = " + id + ", videoId = " + videoId + ", userId = " + userId + ", content = " + content + ", parentId = " + parentId + ", likedCount = " + likedCount + ", createTime = " + createTime + ", username = " + username + ", userImage = " + userImage + "}";
     }
 }

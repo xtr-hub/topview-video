@@ -4,8 +4,11 @@ import com.topview.annotation.Autowired;
 import com.topview.annotation.Service;
 import com.topview.constant.RedisConstant;
 import com.topview.context.BaseContext;
+import com.topview.entity.Comment;
 import com.topview.entity.User;
 import com.topview.entity.Video;
+import com.topview.mapper.CollectionMapper;
+import com.topview.mapper.CommentMapper;
 import com.topview.mapper.UserMapper;
 import com.topview.mapper.VideoMapper;
 import com.topview.message.CacheRebuildMessage;
@@ -46,6 +49,10 @@ public class VideoServerImpl implements VideoServer {
     private VideoMapper videoMapper;
     @Autowired
     private UserMapper userMapper;
+    @Autowired
+    private CommentMapper commentMapper;
+    @Autowired
+    private CollectionMapper collectionMapper;
     @Autowired
     private RedissonClient redissonClient;
     @Autowired
@@ -221,6 +228,9 @@ public class VideoServerImpl implements VideoServer {
         }
 
         videoMapper.deleteById(videoId);
+        List<Comment> comments = commentMapper.listByVideoId(videoId);
+        commentMapper.deleteAll(comments);
+        collectionMapper.deleteByVideoId(videoId);
 
         String videoFilename = extractFilenameFromUrl(video.getVideo());
         if (videoFilename != null) {

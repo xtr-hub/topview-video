@@ -31,6 +31,12 @@ public interface CommentMapper {
     @DeleteProvider(type = CommentProvider.class, method = "deleteById")
     int deleteById(Long id);
 
+    @DeleteProvider(type = CommentProvider.class, method = "deleteAll")
+    int deleteAll(List<Comment> comments);
+
+    @SelectProvider(type = CommentProvider.class, method = "listByVideoId")
+    List<Comment> listByVideoId(Long videoId);
+
     @UpdateProvider(type = CommentProvider.class, method = "incrementVideoComments")
     int incrementVideoComments(Long videoId);
 
