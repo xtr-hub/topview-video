@@ -29,7 +29,7 @@ public class TokenFilter extends Filter {
     public void doFilter(HttpExchange exchange, Chain chain) throws IOException {
         String path = exchange.getRequestURI().getPath();
         String method = exchange.getRequestMethod();
-        if (path.equals("/user/login") || path.equals("/user/code") || path.equals("/api/video/list")
+        if (path.equals("/user/login") || path.equals("/user/code")
                 || (path.matches("/api/video/\\d+") && method.equals("GET"))) {
             chain.doFilter(exchange);
             return;

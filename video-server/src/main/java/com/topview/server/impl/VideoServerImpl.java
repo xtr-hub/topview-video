@@ -133,12 +133,23 @@ public class VideoServerImpl implements VideoServer {
         Video newVideo = new Video();
         JsonUtil.copyToTargetObject(uploadVO, newVideo);
         newVideo.setUserId(userId);
+        queryUserInfo(newVideo);
         LocalDateTime now = LocalDateTime.now();
         newVideo.setCreateTime(now);
         newVideo.setUpdateTime(now);
         videoMapper.insert(newVideo);
         logger.info("视频上传成功, 视频ID: {}", newVideo.getId());
         return Result.success(uploadVO);
+    }
+
+    /**
+     * 查询视频表中的user信息
+     * @param video
+     */
+    public void queryUserInfo(Video video){
+        User user = userMapper.getById(video.getUserId());
+        video.setUsername(user.getUsername());
+        video.setUserImage(user.getImage());
     }
 
     @Override
@@ -227,6 +238,7 @@ public class VideoServerImpl implements VideoServer {
             cacheRebuildService.removeFromDetailHash(videoId);
         }
 
+        //更新其他关联表与缓存
         videoMapper.deleteById(videoId);
         List<Comment> comments = commentMapper.listByVideoId(videoId);
         commentMapper.deleteAll(comments);
