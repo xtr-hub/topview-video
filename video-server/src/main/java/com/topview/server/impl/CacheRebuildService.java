@@ -1,8 +1,10 @@
 package com.topview.server.impl;
 
 import com.topview.constant.RedisConstant;
+import com.topview.core.DatabaseManager;
 import com.topview.entity.Video;
 import com.topview.mapper.VideoMapper;
+import com.topview.session.SqlSessionFactory;
 import com.topview.util.RedisKeyUtil;
 import org.redisson.api.RLock;
 import org.redisson.api.RMap;
@@ -26,15 +28,15 @@ public class CacheRebuildService {
     private static final Logger logger = LoggerFactory.getLogger(CacheRebuildService.class);
 
     private RedissonClient redissonClient;
-    private VideoMapper videoMapper;
+    private SqlSessionFactory sqlSessionFactory;
     private ThreadPoolExecutor executor;
 
     public void setRedissonClient(RedissonClient redissonClient) {
         this.redissonClient = redissonClient;
     }
 
-    public void setVideoMapper(VideoMapper videoMapper) {
-        this.videoMapper = videoMapper;
+    public void setSqlSessionFactory(SqlSessionFactory factory) {
+        this.sqlSessionFactory = factory;
     }
 
     public void setExecutor(ThreadPoolExecutor executor) {
@@ -66,7 +68,10 @@ public class CacheRebuildService {
                 return;
             }
 
-            List<Video> videos = videoMapper.listAllPublishedBySort(sort);
+            List<Video> videos = DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
+                VideoMapper mapper = session.getMapper(VideoMapper.class);
+                return mapper.listAllPublishedBySort(sort);
+            });
 
             String zSetKey = RedisKeyUtil.videoListKey(groupId, sort);
             RScoredSortedSet<String> zset = redissonClient.getScoredSortedSet(zSetKey);
@@ -104,7 +109,10 @@ public class CacheRebuildService {
 
             logger.info("开始重建详情缓存");
 
-            List<Video> videos = videoMapper.listAllPublished();
+            List<Video> videos = DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
+                VideoMapper mapper = session.getMapper(VideoMapper.class);
+                return mapper.listAllPublished();
+            });
 
             RMap<String, Video> detailMap = redissonClient.getMap(RedisConstant.VIDEO_DETAIL_HASH);
             detailMap.clear();
@@ -134,8 +142,10 @@ public class CacheRebuildService {
             return Collections.emptyList();
         }
         List<Long> idList = existingIds.stream().map(Long::parseLong).toList();
-        List<Video> result = videoMapper.listVideosNotIn(idList, sort, neededCount);
-        return result;
+        return DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
+            VideoMapper mapper = session.getMapper(VideoMapper.class);
+            return mapper.listVideosNotIn(idList, sort, neededCount);
+        });
     }
 
     /**

@@ -1,7 +1,7 @@
 package com.topview.listener;
 
 import com.topview.constant.RedisConstant;
-import com.topview.mapper.VideoMapper;
+import com.topview.session.SqlSessionFactory;
 import com.topview.message.CacheRebuildMessage;
 import com.topview.server.impl.CacheRebuildService;
 import com.topview.util.RedisKeyUtil;
@@ -22,7 +22,7 @@ public class CacheRebuildListener {
     private static volatile RTopic sharedTopic;
 
     private RedissonClient redissonClient;
-    private VideoMapper videoMapper;
+    private SqlSessionFactory sqlSessionFactory;
     private CacheRebuildService cacheRebuildService;
     private ThreadPoolExecutor executor;
 
@@ -30,8 +30,8 @@ public class CacheRebuildListener {
         this.redissonClient = redissonClient;
     }
 
-    public void setVideoMapper(VideoMapper videoMapper) {
-        this.videoMapper = videoMapper;
+    public void setSqlSessionFactory(SqlSessionFactory sqlSessionFactory) {
+        this.sqlSessionFactory = sqlSessionFactory;
     }
 
     public void setCacheRebuildService(CacheRebuildService cacheRebuildService) {

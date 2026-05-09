@@ -3,7 +3,6 @@ package com.topview.config;
 import com.topview.annotation.Bean;
 import com.topview.annotation.Configuration;
 import com.topview.listener.CacheRebuildListener;
-import com.topview.mapper.VideoMapper;
 import com.topview.server.impl.CacheRebuildService;
 import com.topview.session.SqlSessionFactory;
 import org.redisson.api.RTopic;
@@ -39,7 +38,7 @@ public class AsyncConfig {
             SqlSessionFactory sqlSessionFactory) {
         CacheRebuildService service = new CacheRebuildService();
         service.setRedissonClient(redissonClient);
-        service.setVideoMapper(getVideoMapper(sqlSessionFactory));
+        service.setSqlSessionFactory(sqlSessionFactory);
         service.setExecutor(cacheRebuildExecutor());
         return service;
     }
@@ -50,7 +49,7 @@ public class AsyncConfig {
             SqlSessionFactory sqlSessionFactory) {
         CacheRebuildListener listener = new CacheRebuildListener();
         listener.setRedissonClient(redissonClient);
-        listener.setVideoMapper(getVideoMapper(sqlSessionFactory));
+        listener.setSqlSessionFactory(sqlSessionFactory);
         listener.setExecutor(cacheRebuildExecutor());
         listener.setCacheRebuildService(cacheRebuildService(redissonClient, sqlSessionFactory));
         listener.register();
@@ -63,10 +62,6 @@ public class AsyncConfig {
             SqlSessionFactory sqlSessionFactory) {
         RTopic topic = cacheRebuildListener(redissonClient, sqlSessionFactory).getTopic();
         return topic;
-    }
-
-    private VideoMapper getVideoMapper(SqlSessionFactory factory) {
-        return factory.getSqlSession().getMapper(VideoMapper.class);
     }
 
     private static ThreadFactory newThreadFactory() {
