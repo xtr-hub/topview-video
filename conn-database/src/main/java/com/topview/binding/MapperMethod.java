@@ -108,7 +108,7 @@ public class MapperMethod {
         }
         try {
             Object provider = providerType.getDeclaredConstructor().newInstance();
-            Method providerMethod = findProviderMethod();
+            Method providerMethod = findProviderMethod(args);
             if (providerMethod == null) {
                 throw new RuntimeException("在 Provider 类中找不到方法: " + providerType.getName() + "." + providerMethodName);
             }
@@ -119,18 +119,48 @@ public class MapperMethod {
         }
     }
 
-    private Method findProviderMethod() {
+    private Method findProviderMethod(Object[] args) {
+        // 首先尝试精确匹配参数类型
         for (Method m : providerType.getDeclaredMethods()) {
             if (m.getName().equals(providerMethodName)) {
-                return m;
+                Class<?>[] paramTypes = m.getParameterTypes();
+                if (paramTypes.length == (args != null ? args.length : 0)) {
+                    boolean match = true;
+                    if (args != null) {
+                        for (int i = 0; i < args.length; i++) {
+                            if (args[i] != null && !paramTypes[i].isAssignableFrom(args[i].getClass())) {
+                                match = false;
+                                break;
+                            }
+                        }
+                    }
+                    if (match) {
+                        return m;
+                    }
+                }
             }
         }
+        
         // 没找到就尝试父类
         Class<?> superClass = providerType.getSuperclass();
         while (superClass != null && superClass != Object.class) {
             for (Method m : superClass.getDeclaredMethods()) {
                 if (m.getName().equals(providerMethodName)) {
-                    return m;
+                    Class<?>[] paramTypes = m.getParameterTypes();
+                    if (paramTypes.length == (args != null ? args.length : 0)) {
+                        boolean match = true;
+                        if (args != null) {
+                            for (int i = 0; i < args.length; i++) {
+                                if (args[i] != null && !paramTypes[i].isAssignableFrom(args[i].getClass())) {
+                                    match = false;
+                                    break;
+                                }
+                            }
+                        }
+                        if (match) {
+                            return m;
+                        }
+                    }
                 }
             }
             superClass = superClass.getSuperclass();
