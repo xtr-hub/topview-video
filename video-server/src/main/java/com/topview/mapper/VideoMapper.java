@@ -47,4 +47,7 @@ public interface VideoMapper {
     void deleteVideoWithCascade(Long videoId);
 
     void updateVideoWithCascade(Video video);
+
+    @UpdateProvider(type = VideoProvider.class, method = "updatePlayCount")
+    void updatePlayCount(Long videoId, Integer plusPlayCount);
 }

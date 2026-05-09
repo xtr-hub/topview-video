@@ -38,5 +38,5 @@ public final class RedisKeyUtil {
         return RedisConstant.CACHE_REBUILD_TOPIC;
     }
 
-    public static String playCountKey(Long videoId){return RedisConstant.PLAY_COUNT + videoId;}
+    public static String playCountKey(){return RedisConstant.PLAY_COUNT;}
 }

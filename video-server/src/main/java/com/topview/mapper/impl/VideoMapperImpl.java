@@ -127,4 +127,13 @@ public class VideoMapperImpl implements VideoMapper {
             mapper.update(video);
         });
     }
+
+    @Override
+    public void updatePlayCount(Long videoId, Integer plusPlayCount) {
+        DatabaseManager.executeWithSession(sqlSessionFactory, sqlSession -> {
+            VideoMapper mapper = sqlSession.getMapper(VideoMapper.class);
+            mapper.updatePlayCount(videoId, plusPlayCount);
+        });
+    }
+
 }

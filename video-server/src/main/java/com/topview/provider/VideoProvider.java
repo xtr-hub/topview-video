@@ -2,6 +2,7 @@ package com.topview.provider;
 
 import com.topview.annotation.ProviderSQL;
 import com.topview.entity.Video;
+import com.topview.message.CacheRebuildMessage;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -159,5 +160,10 @@ public class VideoProvider {
         params.add(offset);
 
         return new ProviderSQL(sql.toString(), params.toArray());
+    }
+
+    public ProviderSQL updatePlayCount(Long videoId, Integer plusPlayCount){
+        String sql = "update video set play_count = play_count + ? where id = ?";
+        return new ProviderSQL(sql, new Object[]{videoId, plusPlayCount});
     }
 }

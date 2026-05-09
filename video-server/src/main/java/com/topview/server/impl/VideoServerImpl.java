@@ -239,9 +239,8 @@ public class VideoServerImpl implements VideoServer {
      * 更新播放量，思路是使用redis统计，然后定时同步到数据库
      */
     public void updatePlayCount(long videoId){
-        RBucket<Integer> bucket = redissonClient.getBucket(RedisKeyUtil.playCountKey(videoId));
-        Integer value = bucket.get();
-        bucket.set(value == null ? 1 : value + 1);
+        RMap<Long, Integer> map = redissonClient.getMap(RedisKeyUtil.playCountKey());
+        map.put(videoId, map.getOrDefault(videoId, 0) + 1);
     }
 
     @Override
