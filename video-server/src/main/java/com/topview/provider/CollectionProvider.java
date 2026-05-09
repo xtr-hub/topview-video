@@ -12,4 +12,9 @@ public class CollectionProvider {
                 "where video_id = ?";
         return new ProviderSQL(sql, videoId);
     }
+
+    public ProviderSQL listCollectedVideoIds(Long userId){
+        String sql = "select video_id from collection where user_id = ?";
+        return new ProviderSQL(sql, new Object[]{userId});
+    }
 }

@@ -19,4 +19,12 @@ public class CollectionMapperImpl implements CollectionMapper {
             return mapper.deleteByVideoId(videoId);
         });
     }
+
+    @Override
+    public List<Long> listCollectedVideoIds(Long userId) {
+        return DatabaseManager.executeWithSession(sqlSessionFactory, sqlSession -> {
+            CollectionMapper mapper = sqlSession.getMapper(CollectionMapper.class);
+            return mapper.listCollectedVideoIds(userId);
+        });
+    }
 }

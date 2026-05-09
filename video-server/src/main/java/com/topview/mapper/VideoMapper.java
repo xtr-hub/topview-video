@@ -39,4 +39,7 @@ public interface VideoMapper {
 
     @SelectProvider(type = VideoProvider.class, method = "listAllForAdmin")
     List<Video> listAllForAdmin(Integer offset, Integer size, Byte status, String keyword);
+
+    @SelectProvider(type = VideoProvider.class, method = "listForRecommend")
+    List<Video> listForRecommend(List<Long> excludeIds, int offset, int limit);
 }

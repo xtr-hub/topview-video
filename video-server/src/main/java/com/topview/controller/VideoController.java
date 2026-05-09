@@ -1,6 +1,7 @@
 package com.topview.controller;
 
 import com.topview.annotation.*;
+import com.topview.context.BaseContext;
 import com.topview.dto.CommentDTO;
 import com.topview.entity.Video;
 import com.topview.model.ParseResult;
@@ -10,6 +11,8 @@ import com.topview.server.CommentService;
 import com.topview.server.VideoServer;
 import com.topview.vo.CommentVO;
 import com.topview.vo.UploadVO;
+
+import java.util.List;
 
 @RequestController("/api/video")
 public class VideoController {
@@ -72,5 +75,12 @@ public class VideoController {
                                  @RequestParam("videoName") String videoName,
                                  ParseResult parse) {
         return videoServer.updateVideo(videoId, videoName, parse);
+    }
+
+    @GetMapping("/recommend")
+    public Result<List<Video>> getRecommends(@RequestParam("page") int page,
+                                             @RequestParam("size") int size){
+        Long userId = BaseContext.getCurrentId();
+        return videoServer.getRecommends(userId, page, size);
     }
 }

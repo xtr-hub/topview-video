@@ -135,4 +135,29 @@ public class VideoProvider {
 
         return new ProviderSQL(sql.toString(), params.toArray());
     }
+
+    public ProviderSQL listForRecommend(List<Long> excludeIds, int offset, int limit) {
+        List<Object> params = new ArrayList<>();
+
+        StringBuilder sql = new StringBuilder(
+                "SELECT id, video, video_cover, user_id, video_name, video_duration, "
+                + "liked_count, comments_count, status, play_count, collection_count, "
+                + "forward_count, video_size, create_time, update_time "
+                + "FROM video WHERE status = 1");
+
+        if (excludeIds != null && !excludeIds.isEmpty()) {
+            sql.append(" AND id NOT IN (");
+            StringJoiner sj = new StringJoiner(", ");
+            excludeIds.forEach(id -> sj.add("?"));
+            sql.append(sj).append(")");
+            params.addAll(excludeIds);
+        }
+
+        sql.append(" ORDER BY (play_count * 0.4 + liked_count * 0.4 + collection_count * 0.2) DESC, create_time DESC ");
+        sql.append("LIMIT ? OFFSET ?");
+        params.add(limit);
+        params.add(offset);
+
+        return new ProviderSQL(sql.toString(), params.toArray());
+    }
 }

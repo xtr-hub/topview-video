@@ -92,4 +92,12 @@ public class VideoMapperImpl implements VideoMapper {
             return mapper.listAllForAdmin(offset, size, status, keyword);
         });
     }
+
+    @Override
+    public List<Video> listForRecommend(List<Long> excludeIds, int offset, int limit) {
+        return DatabaseManager.executeWithSession(sqlSessionFactory, sqlSession -> {
+            VideoMapper mapper = sqlSession.getMapper(VideoMapper.class);
+            return mapper.listForRecommend(excludeIds, offset, limit);
+        });
+    }
 }

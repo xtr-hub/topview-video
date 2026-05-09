@@ -30,6 +30,10 @@ public class RedisConstant {
 
     public static String CACHE_REBUILD_LOCK = "cache:rebuild:lock:";
 
+    public static String EXCLUDE_VIDEO = "exclude:video:";
+
+    public static long EXCLUDE_VIDEO_TTL = 5L;
+
     public static long CACHE_REBUILD_LOCK_TTL = 30L;
 
     public static long DEFAULT_GROUP_ID = 0L;

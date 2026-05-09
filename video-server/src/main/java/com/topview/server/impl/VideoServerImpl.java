@@ -24,16 +24,15 @@ import com.topview.vo.UploadVO;
 import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
-import org.redisson.api.RBucket;
-import org.redisson.api.RMap;
-import org.redisson.api.RScoredSortedSet;
-import org.redisson.api.RTopic;
-import org.redisson.api.RedissonClient;
+import org.redisson.api.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -205,8 +204,25 @@ public class VideoServerImpl implements VideoServer {
         return Result.success(new PageResult<>(map.size(), videos));
     }
 
+    /**
+     * 记录用户的视频浏览情况
+     * @param userId
+     * @param videoId
+     */
+    public void addToExcludeSet(long userId, long videoId){
+        long groupId = getGroupId(userId);
+        String excludeKey = RedisConstant.EXCLUDE_VIDEO + groupId;
+        RSet<Long> set = redissonClient.getSet(excludeKey);
+        set.expireIfSet(Duration.of(RedisConstant.EXCLUDE_VIDEO_TTL, ChronoUnit.HOURS));
+        set.add(videoId);
+    }
+
     @Override
     public Result<Video> queryVideo(long videoId) {
+        Long userId = BaseContext.getCurrentId();
+        if(userId != null){
+            addToExcludeSet(userId, videoId);
+        }
         RMap<String, Video> map = redissonClient.getMap(RedisConstant.VIDEO_DETAIL_HASH);
         Video video = map.get(String.valueOf(videoId));
         if(video == null){
@@ -330,6 +346,64 @@ public class VideoServerImpl implements VideoServer {
         cacheRebuildTopic.publish(CacheRebuildMessage.sortCache(RedisConstant.DEFAULT_GROUP_ID, "like"));
 
         return Result.success(updatedVideo);
+    }
+
+    @Override
+    public Result<List<Video>> getRecommends(Long userId, int page, int size) {
+        if(userId == null) return Result.error("请先登录");
+        if (page < 1) page = 1;
+        if (size < 1) size = 10;
+        int offset = (page - 1) * size;
+
+        //构建key
+        long groupId = getGroupId(userId);
+        String excludeKey = RedisConstant.EXCLUDE_VIDEO + groupId;
+        String ZSetKey = RedisConstant.VIDEO_LIST + groupId + ":" + RedisConstant.SORT + "latest";
+
+        //获取用户最近看过或者收藏过的视频
+        RSet<Long> set = redissonClient.getSet(excludeKey);
+        Set<Long> videoIds = set.readAll();
+        List<Long> excludeIds = new ArrayList<>(videoIds);
+
+        //没有就查询数据库中用户的收藏视频
+        if(excludeIds.isEmpty()){
+            //降级方案
+            List<Long> collectedIds = collectionMapper.listCollectedVideoIds(userId);
+            if (collectedIds != null && !collectedIds.isEmpty()) {
+                excludeIds.addAll(collectedIds);
+            }
+        }
+
+        //查询分组缓存中的视频id，按照时间顺序查
+        RScoredSortedSet<Long> scoredSortedSet = redissonClient.getScoredSortedSet(ZSetKey);
+        Collection<Long> idsCollection = scoredSortedSet.valueRangeReversed(offset, offset + 2 * size - 1);
+        Set<Long> ids = idsCollection == null ? new HashSet<>() : new HashSet<>(idsCollection);
+
+        //查的不够就通知重建排序缓存
+        if(ids.size() < size){
+            cacheRebuildTopic.publish(CacheRebuildMessage.sortCache(groupId, "latest"));
+        }
+
+        //过滤看过的
+        Set<String> finallyIds = ids.stream().filter(id -> !excludeIds.contains(id)).map(String::valueOf).collect(Collectors.toSet());
+        if(finallyIds.isEmpty()){
+            return Result.success(new ArrayList<>());
+        }
+
+        //从detail中查视频信息
+        RMap<String, Video> map = redissonClient.getMap(RedisConstant.VIDEO_DETAIL_HASH);
+        Map<String, Video> cacheVideos = map.getAll(finallyIds);
+        List<Video> videos = new ArrayList<>(cacheVideos.values());
+
+        //依然不足就从数据库查
+        if(videos.size() < finallyIds.size()){
+            //重建缓存
+            cacheRebuildTopic.publish(CacheRebuildMessage.detailHash());
+            //降级方案
+            videos.addAll(videoMapper.listForRecommend(excludeIds, offset, size));
+        }
+
+        return Result.success(videos);
     }
 
     private String extractFilenameFromUrl(String url) {
