@@ -86,7 +86,7 @@ public class DatabaseManager {
 
     //关闭连接池
     public static void closeDataSource() {
-        if (dataSource != null || !dataSource.isClosed()) {
+        if (dataSource != null && !dataSource.isClosed()) {
             logger.info("关闭数据库连接池");
             dataSource.close();
         }
