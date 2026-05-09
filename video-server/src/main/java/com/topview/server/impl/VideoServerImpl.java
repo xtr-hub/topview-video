@@ -213,9 +213,9 @@ public class VideoServerImpl implements VideoServer {
     public void addToExcludeSet(long userId, long videoId){
         long groupId = getGroupId(userId);
         String excludeKey = RedisKeyUtil.excludeVideoKey(groupId);
-        RSet<Long> set = redissonClient.getSet(excludeKey);
+        RSet<String> set = redissonClient.getSet(excludeKey);
         set.expireIfSet(Duration.of(RedisConstant.EXCLUDE_VIDEO_TTL, ChronoUnit.HOURS));
-        set.add(videoId);
+        set.add(String.valueOf(videoId));
     }
 
     @Override
@@ -351,6 +351,7 @@ public class VideoServerImpl implements VideoServer {
 
     @Override
     public Result<List<Video>> getRecommends(Long userId, int page, int size) {
+        logger.info("收到查询推荐视频请求， page: {}, size: {}", page, size);
         if(userId == null) return Result.error("请先登录");
         if (page < 1) page = 1;
         if (size < 1) size = 10;
@@ -362,23 +363,23 @@ public class VideoServerImpl implements VideoServer {
         String ZSetKey = RedisKeyUtil.videoListKey(groupId, "latest");
 
         //获取用户最近看过或者收藏过的视频
-        RSet<Long> set = redissonClient.getSet(excludeKey);
-        Set<Long> videoIds = set.readAll();
-        List<Long> excludeIds = new ArrayList<>(videoIds);
+        RSet<String> set = redissonClient.getSet(excludeKey);
+        Set<String> videoIds = set.readAll();
+        List<String> excludeIds = new ArrayList<>(videoIds);
 
         //没有就查询数据库中用户的收藏视频
         if(excludeIds.isEmpty()){
             //降级方案
-            List<Long> collectedIds = collectionMapper.listCollectedVideoIds(userId);
+            List<String> collectedIds = collectionMapper.listCollectedVideoIds(userId).stream().map(String::valueOf).toList();
             if (collectedIds != null && !collectedIds.isEmpty()) {
                 excludeIds.addAll(collectedIds);
             }
         }
 
         //查询分组缓存中的视频id，按照时间顺序查
-        RScoredSortedSet<Long> scoredSortedSet = redissonClient.getScoredSortedSet(ZSetKey);
-        Collection<Long> idsCollection = scoredSortedSet.valueRangeReversed(offset, offset + 2 * size - 1);
-        Set<Long> ids = idsCollection == null ? new HashSet<>() : new HashSet<>(idsCollection);
+        RScoredSortedSet<String> scoredSortedSet = redissonClient.getScoredSortedSet(ZSetKey);
+        Collection<String> idsCollection = scoredSortedSet.valueRangeReversed(offset, offset + 2 * size - 1);
+        Set<String> ids = idsCollection == null ? new HashSet<>() : new HashSet<>(idsCollection);
 
         //查的不够就通知重建排序缓存
         if(ids.size() < size){
@@ -386,7 +387,7 @@ public class VideoServerImpl implements VideoServer {
         }
 
         //过滤看过的
-        Set<String> finallyIds = ids.stream().filter(id -> !excludeIds.contains(id)).map(String::valueOf).collect(Collectors.toSet());
+        Set<String> finallyIds = ids.stream().filter(id -> !excludeIds.contains(id)).collect(Collectors.toSet());
         if(finallyIds.isEmpty()){
             return Result.success(new ArrayList<>());
         }
@@ -401,9 +402,10 @@ public class VideoServerImpl implements VideoServer {
             //重建缓存
             cacheRebuildTopic.publish(CacheRebuildMessage.detailHash());
             //降级方案
-            videos.addAll(videoMapper.listForRecommend(excludeIds, offset, size));
+            List<Long> excludeLongIds = excludeIds.stream().map(Long::parseLong).toList();
+            videos.addAll(videoMapper.listForRecommend(excludeLongIds, offset, size));
         }
-
+        logger.info("查询推荐视频成功，返回视频条数: {}", videos.size());
         return Result.success(videos);
     }
 
