@@ -25,7 +25,7 @@ public class VideoTask {
     @Autowired
     private VideoMapper videoMapper;
 
-    @Task(interval = 60000)
+    @Task(interval = 1000)
     public void playCount(){
         RMap<Long, Integer> playMap = redissonClient.getMap(RedisKeyUtil.playCountKey());
         if(playMap == null || playMap.isEmpty()){

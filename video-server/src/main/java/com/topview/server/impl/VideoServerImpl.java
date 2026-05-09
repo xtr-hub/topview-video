@@ -166,40 +166,38 @@ public class VideoServerImpl implements VideoServer {
 
         RScoredSortedSet<String> scoredSortedSet = redissonClient.getScoredSortedSet(zSetKey);
         Collection<String> idsCollection = scoredSortedSet.valueRangeReversed(start, end);
-        Set<String> ids = idsCollection == null ? new HashSet<>() : new HashSet<>(idsCollection);
 
-        if(ids.isEmpty()){
+        RMap<String, Video> map = redissonClient.getMap(RedisConstant.VIDEO_DETAIL_HASH);
+        if(map == null || map.isEmpty()){
             cacheRebuildTopic.publish(CacheRebuildMessage.sortCache(groupId, sort));
             cacheRebuildTopic.publish(CacheRebuildMessage.detailHash());
             return Result.success(new PageResult<>());
         }
 
+        // 按 ZSet 排序顺序获取视频
         List<Video> videos = new ArrayList<>();
+        if (idsCollection != null && !idsCollection.isEmpty()) {
+            for (String id : idsCollection) {
+                Video video = map.get(id);
+                if (video != null) {
+                    videos.add(video);
+                }
+            }
+        } else {
+            cacheRebuildTopic.publish(CacheRebuildMessage.sortCache(groupId, sort));
+            cacheRebuildTopic.publish(CacheRebuildMessage.detailHash());
+        }
 
-        if(ids.size() < size){
-            int gapCount = size - ids.size();
-            List<Video> gapVideos = cacheRebuildService.fillGaps(ids, gapCount, sort);
-            for(Video v : gapVideos){
+        // 缓存不足时从数据库补查
+        if (videos.size() < size) {
+            Set<String> existingIds = new LinkedHashSet<>(videos.stream().map(v -> String.valueOf(v.getId())).toList());
+            int gapCount = size - videos.size();
+            List<Video> gapVideos = cacheRebuildService.fillGaps(existingIds, gapCount, sort);
+            for (Video v : gapVideos) {
                 double score = resolveScore(v, sort, 0);
                 scoredSortedSet.add(score, String.valueOf(v.getId()));
+                videos.add(v);
             }
-            videos.addAll(gapVideos);
-        }
-
-        RMap<String, Video> map = redissonClient.getMap(RedisConstant.VIDEO_DETAIL_HASH);
-        if(map == null || map.isEmpty()){
-            cacheRebuildTopic.publish(CacheRebuildMessage.detailHash());
-            return Result.success(new PageResult<>());
-        }
-
-        Map<String, Video> cacheIds = map.getAll(ids);
-        videos.addAll(cacheIds.values().stream().toList());
-
-        if(videos.size() < ids.size()){
-            List<Long> missIds = ids.stream().filter(id -> !cacheIds.containsKey(id)).map(Long::parseLong).toList();
-            List<Video> missVideos = videoMapper.listByIds(missIds);
-            cacheRebuildTopic.publish(CacheRebuildMessage.detailHash());
-            videos.addAll(missVideos);
         }
 
         return Result.success(new PageResult<>(map.size(), videos));
@@ -401,21 +399,24 @@ public class VideoServerImpl implements VideoServer {
         }
 
         //过滤看过的
-        Set<String> finallyIds = ids.stream().filter(id -> !excludeIds.contains(id)).collect(Collectors.toSet());
+        Set<String> finallyIds = ids.stream().filter(id -> !excludeIds.contains(id)).collect(Collectors.toCollection(LinkedHashSet::new));
         if(finallyIds.isEmpty()){
             return Result.success(new ArrayList<>());
         }
 
-        //从detail中查视频信息
+        //从detail中查视频信息（按 ZSet 顺序获取）
         RMap<String, Video> map = redissonClient.getMap(RedisConstant.VIDEO_DETAIL_HASH);
-        Map<String, Video> cacheVideos = map.getAll(finallyIds);
-        List<Video> videos = new ArrayList<>(cacheVideos.values());
+        List<Video> videos = new ArrayList<>();
+        for (String id : finallyIds) {
+            Video video = map.get(id);
+            if (video != null) {
+                videos.add(video);
+            }
+        }
 
         //依然不足就从数据库查
         if(videos.size() < finallyIds.size()){
-            //重建缓存
             cacheRebuildTopic.publish(CacheRebuildMessage.detailHash());
-            //降级方案
             List<Long> excludeLongIds = excludeIds.stream().map(Long::parseLong).toList();
             videos.addAll(videoMapper.listForRecommend(excludeLongIds, offset, size));
         }

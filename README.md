@@ -46,6 +46,7 @@
 30. 现在redis的key不手动拼接了，而是统一管理
 31. 调试了个非常离奇的bug，相关过程已经整理在[缓存重建 SQL 查询返回 0 条修复记录](video-server/src/main/resources/docs/bugfix-cache-rebuild-zero-rows.md)
 32. 给框架添加了个执行定时任务的功能，实现视频播放量定时从缓存中统计的功能，使用RBatch保证重建过程中的原子性，同时降低网络开销
+33. 犯了个低级错误，忘记HashMap与HashSet不保证返回顺序了，我直接在排序查询中使用了，现已修复
 
 ## 项目简介
 
