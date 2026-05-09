@@ -26,8 +26,11 @@ public class DefaultListableBeanFactory implements BeanFactory {
     private final List<BeanDefinition> controllers;
     //存Filters
     private final List<BeanDefinition> filters;
+    //存Task方法
+    private final Map<BeanDefinition, List<Method>> taskMethods;
 
-    public DefaultListableBeanFactory(Map<String, BeanDefinition> beanDefinitionMap, List<BeanDefinition> controllers, List<BeanDefinition> filters){
+    public DefaultListableBeanFactory(Map<String, BeanDefinition> beanDefinitionMap, List<BeanDefinition> controllers, List<BeanDefinition> filters, Map<BeanDefinition, List<Method>> taskMethods){
+        this.taskMethods = taskMethods;
         this.beanDefinitionMap = beanDefinitionMap;
         this.controllers = controllers;
         this.filters = filters;
@@ -375,5 +378,9 @@ public class DefaultListableBeanFactory implements BeanFactory {
 
     public List<BeanDefinition> getFilters() {
         return filters;
+    }
+
+    public Map<BeanDefinition, List<Method>> getTaskMethods(){
+        return taskMethods;
     }
 }

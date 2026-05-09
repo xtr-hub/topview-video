@@ -1,4 +1,4 @@
-package com.topview.util;
+package com.topview.utils;
 
 import com.topview.constant.RedisConstant;
 
@@ -37,4 +37,6 @@ public final class RedisKeyUtil {
     public static String cacheRebuildTopicKey() {
         return RedisConstant.CACHE_REBUILD_TOPIC;
     }
+
+    public static String playCountKey(Long videoId){return RedisConstant.PLAY_COUNT + videoId;}
 }

@@ -10,7 +10,7 @@ import com.topview.mapper.UserMapper;
 import com.topview.result.Result;
 import com.topview.server.UserServer;
 import com.topview.util.JsonUtil;
-import com.topview.util.RedisKeyUtil;
+import com.topview.utils.RedisKeyUtil;
 import com.topview.utils.CodeUtil;
 import com.topview.utils.JwtUtil;
 import com.topview.utils.RegexUtils;

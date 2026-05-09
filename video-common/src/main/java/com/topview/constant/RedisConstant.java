@@ -34,6 +34,8 @@ public class RedisConstant {
 
     public static long EXCLUDE_VIDEO_TTL = 5L;
 
+    public static String PLAY_COUNT = "play:count:";
+
     public static long CACHE_REBUILD_LOCK_TTL = 30L;
 
     public static long CACHE_REBUILD_SORT_LOCK_TTL = 5L;

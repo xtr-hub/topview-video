@@ -1,10 +1,9 @@
 package com.topview.listener;
 
-import com.topview.constant.RedisConstant;
 import com.topview.session.SqlSessionFactory;
 import com.topview.message.CacheRebuildMessage;
 import com.topview.server.impl.CacheRebuildService;
-import com.topview.util.RedisKeyUtil;
+import com.topview.utils.RedisKeyUtil;
 import org.redisson.api.RTopic;
 import org.redisson.api.RedissonClient;
 import org.slf4j.Logger;

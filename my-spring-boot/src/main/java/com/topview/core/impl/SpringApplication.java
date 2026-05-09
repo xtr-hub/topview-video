@@ -2,6 +2,7 @@ package com.topview.core.impl;
 
 import com.sun.net.httpserver.Filter;
 import com.sun.net.httpserver.HttpServer;
+import com.topview.annotation.Task;
 import com.topview.fliter.RouteFilter;
 import com.topview.hender.AbstractHandler;
 import com.topview.hender.StaticResourceHandler;
@@ -11,6 +12,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.net.InetSocketAddress;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,10 +23,12 @@ public class SpringApplication {
     
     private static final Logger logger = LoggerFactory.getLogger(SpringApplication.class);
 
+    private static DefaultListableBeanFactory beanFactory;
+
     public static void run(Class<?> clazz, String[] args){
         logger.info("启动Spring应用");
         AnnotationConfigApplicationContext applicationContext = new AnnotationConfigApplicationContext(clazz);
-        DefaultListableBeanFactory beanFactory = (DefaultListableBeanFactory) applicationContext.getBeanFactory();
+        beanFactory = (DefaultListableBeanFactory) applicationContext.getBeanFactory();
         
         if (beanFactory == null) {
             logger.error("BeanFactory初始化失败");
@@ -41,8 +46,50 @@ public class SpringApplication {
                 logger.info("注册Filter: {}", bean.getClass().getName());
             }
         }
+        startTask(beanFactory.getTaskMethods());//定时任务启动
         startHttpServer(beanFactory, filters);
         logger.info("Spring应用启动成功");
+    }
+
+    public static void startTask(Map<BeanDefinition, List<Method>> taskMethods){
+        for (Map.Entry<BeanDefinition, List<Method>> entry : taskMethods.entrySet()){
+            BeanDefinition beanDefinition = entry.getKey();
+            Object bean = beanFactory.getBean(beanDefinition.getBeanName());
+            if(entry.getValue() != null){
+                for (Method taskMethod : entry.getValue()) {
+                    Task annotation = taskMethod.getAnnotation(Task.class);
+                    long interval = annotation.interval();
+                    String desc = annotation.value().isEmpty() ? taskMethod.getName() : annotation.value();
+                    if(interval <= 0){
+                        logger.warn("定时任务间隔无效, 跳过: {} (interval={})", desc, interval);
+                        continue;
+                    }
+
+                    // 每个定时任务启动独立线程循环执行
+                    Thread taskThread = new Thread(() -> {
+                        logger.info("定时任务线程启动: {}, 间隔 {}ms", desc, interval);
+                        try {
+                            // 首次执行等待一个间隔，之后按间隔循环
+                            while (true) {
+                                Thread.sleep(interval);
+                                taskMethod.invoke(bean);
+                            }
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                            logger.info("定时任务线程被中断: {}", desc);
+                        } catch (InvocationTargetException e) {
+                            logger.error("定时任务执行异常: {}", desc, e.getTargetException());
+                        } catch (Exception e) {
+                            logger.error("定时任务执行异常: {}", desc, e);
+                        }
+                    }, "task-" + desc);
+                    taskThread.setDaemon(true);
+                    taskThread.start();
+                    logger.info("定时任务已启动: {}, 间隔 {}ms", desc, interval);
+                }
+            }
+        }
+        logger.info("定时任务全部启动完成");
     }
 
     //启动服务器

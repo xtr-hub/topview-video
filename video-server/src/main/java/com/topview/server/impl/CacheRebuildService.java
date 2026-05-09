@@ -5,7 +5,7 @@ import com.topview.core.DatabaseManager;
 import com.topview.entity.Video;
 import com.topview.mapper.VideoMapper;
 import com.topview.session.SqlSessionFactory;
-import com.topview.util.RedisKeyUtil;
+import com.topview.utils.RedisKeyUtil;
 import org.redisson.api.RLock;
 import org.redisson.api.RMap;
 import org.redisson.api.RScoredSortedSet;

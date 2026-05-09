@@ -4,7 +4,6 @@ import com.topview.annotation.Autowired;
 import com.topview.annotation.Service;
 import com.topview.constant.RedisConstant;
 import com.topview.context.BaseContext;
-import com.topview.entity.Comment;
 import com.topview.entity.User;
 import com.topview.entity.Video;
 import com.topview.mapper.CollectionMapper;
@@ -18,7 +17,7 @@ import com.topview.result.PageResult;
 import com.topview.result.Result;
 import com.topview.server.VideoServer;
 import com.topview.util.JsonUtil;
-import com.topview.util.RedisKeyUtil;
+import com.topview.utils.RedisKeyUtil;
 import com.topview.utils.FileUtil;
 import com.topview.vo.UploadVO;
 
@@ -199,6 +198,7 @@ public class VideoServerImpl implements VideoServer {
         if(videos.size() < ids.size()){
             List<Long> missIds = ids.stream().filter(id -> !cacheIds.containsKey(id)).map(Long::parseLong).toList();
             List<Video> missVideos = videoMapper.listByIds(missIds);
+            cacheRebuildTopic.publish(CacheRebuildMessage.detailHash());
             videos.addAll(missVideos);
         }
 
@@ -231,7 +231,17 @@ public class VideoServerImpl implements VideoServer {
             if(video == null) return Result.error("视频不存在");
             map.put(String.valueOf(videoId), video);
         }
+        updatePlayCount(videoId);
         return Result.success(video);
+    }
+
+    /**
+     * 更新播放量，思路是使用redis统计，然后定时同步到数据库
+     */
+    public void updatePlayCount(long videoId){
+        RBucket<Integer> bucket = redissonClient.getBucket(RedisKeyUtil.playCountKey(videoId));
+        Integer value = bucket.get();
+        bucket.set(value == null ? 1 : value + 1);
     }
 
     @Override

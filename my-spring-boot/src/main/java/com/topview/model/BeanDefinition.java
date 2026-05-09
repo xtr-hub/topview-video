@@ -166,6 +166,34 @@ public class BeanDefinition {
         return "BeanDefinition{beanClass = " + beanClass + ", beanName = " + beanName + ", beanType = " + beanType + ", autowiredFields = " + autowiredFieldsSize + ", annotatedMethods = " + annotatedMethodsCount + "}";
     }
 
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (obj == null || getClass() != obj.getClass()) {
+            return false;
+        }
+        BeanDefinition that = (BeanDefinition) obj;
+        if (!Objects.equals(beanName, that.beanName)) {
+            return false;
+        }
+        if (!Objects.equals(beanClass, that.beanClass)) {
+            return false;
+        }
+        return beanType == that.beanType;
+    }
+
+    @Override
+    public int hashCode() {
+        int result = beanName != null ? beanName.hashCode() : 0;
+        result = 31 * result + (beanClass != null ? beanClass.hashCode() : 0);
+        result = 31 * result + (beanType != null ? beanType.hashCode() : 0);
+        return result;
+    }
+
+
     public enum BeanType {
         JAVA_BEAN,
         CONTROLLER,

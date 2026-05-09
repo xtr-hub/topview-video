@@ -3,6 +3,7 @@ package com.topview.core.impl;
 import com.topview.annotation.Bean;
 import com.topview.annotation.Component;
 import com.topview.annotation.Filters;
+import com.topview.annotation.Task;
 import com.topview.model.BeanDefinition;
 import com.topview.util.FileUtil;
 import org.slf4j.Logger;
@@ -49,13 +50,14 @@ public class ClassPathBeanDefinitionScanner {
         List<Class<?>> allClass = FileUtil.getAllClass(clazz);
         if(allClass == null || allClass.isEmpty()) {
             logger.warn("未扫描到任何类");
-            return new DefaultListableBeanFactory(new HashMap<>(), new ArrayList<>(), new ArrayList<>());
+            return new DefaultListableBeanFactory(new HashMap<>(), new ArrayList<>(), new ArrayList<>(), new HashMap<>());
         }
         
         logger.debug("共找到 {} 个类", allClass.size());
         Map<String, BeanDefinition> map = new HashMap<>();
         List<BeanDefinition> controllers = new ArrayList<>();
         List<BeanDefinition> filters = new ArrayList<>();
+        Map<BeanDefinition, List<Method>> taskMethods = new HashMap<>();
         int scannedCount = 0;
         for (Class<?> aClass : allClass) {
             if(aClass == null) continue;
@@ -81,6 +83,12 @@ public class ClassPathBeanDefinitionScanner {
                         filters.add(beanDefinition);
                         logger.debug("扫描到Filter: {}", beanName);
                     }
+                    if(beanDefinition.getMethodsByAnnotation(Task.class) != null){
+                        List<Method> methodsByAnnotation = beanDefinition.getMethodsByAnnotation(Task.class);
+                        List<Method> methods = taskMethods.getOrDefault(beanDefinition, new ArrayList<>());
+                        methods.addAll(methodsByAnnotation);
+                        taskMethods.put(beanDefinition, methods);
+                    }
                     scannedCount++;
                 }
             } catch (Exception e) {
@@ -88,7 +96,7 @@ public class ClassPathBeanDefinitionScanner {
             }
         }
         logger.info("扫描完成，共识别 {} 个Bean，其中Controller: {}, Filter: {}", scannedCount, controllers.size(), filters.size());
-        return new DefaultListableBeanFactory(map, controllers, filters);
+        return new DefaultListableBeanFactory(map, controllers, filters, taskMethods);
     }
 
     public static void main(String[] args) {
