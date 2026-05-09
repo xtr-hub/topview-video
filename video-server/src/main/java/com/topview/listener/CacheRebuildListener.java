@@ -4,6 +4,7 @@ import com.topview.constant.RedisConstant;
 import com.topview.mapper.VideoMapper;
 import com.topview.message.CacheRebuildMessage;
 import com.topview.server.impl.CacheRebuildService;
+import com.topview.util.RedisKeyUtil;
 import org.redisson.api.RTopic;
 import org.redisson.api.RedissonClient;
 import org.slf4j.Logger;
@@ -56,7 +57,7 @@ public class CacheRebuildListener {
         if (sharedTopic != null) {
             return;
         }
-        sharedTopic = redissonClient.getTopic(RedisConstant.CACHE_REBUILD_TOPIC);
+        sharedTopic = redissonClient.getTopic(RedisKeyUtil.cacheRebuildTopicKey());
         sharedTopic.addListener(CacheRebuildMessage.class, (CharSequence channel, CacheRebuildMessage msg) -> {
             executor.submit(() -> {
                 try {

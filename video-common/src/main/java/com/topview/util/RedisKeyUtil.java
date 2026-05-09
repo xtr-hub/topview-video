@@ -1,0 +1,40 @@
+package com.topview.util;
+
+import com.topview.constant.RedisConstant;
+
+public final class RedisKeyUtil {
+
+    private RedisKeyUtil() {}
+
+    public static String loginCodeKey(String phone) {
+        return RedisConstant.LOGIN_CODE + phone;
+    }
+
+    public static String userTokenKey(String token) {
+        return RedisConstant.USER_TOKEN + token;
+    }
+
+    public static String userGroupKey(Long userId) {
+        return RedisConstant.USER_GROUP + userId;
+    }
+
+    public static String videoListKey(Long groupId, String sort) {
+        return RedisConstant.VIDEO_LIST + ":" + groupId + ":" + RedisConstant.SORT + sort;
+    }
+
+    public static String excludeVideoKey(Long groupId) {
+        return RedisConstant.EXCLUDE_VIDEO + groupId;
+    }
+
+    public static String cacheRebuildLockKey(String resource) {
+        return RedisConstant.CACHE_REBUILD_LOCK + resource;
+    }
+
+    public static String videoDetailHashKey() {
+        return RedisConstant.VIDEO_DETAIL_HASH;
+    }
+
+    public static String cacheRebuildTopicKey() {
+        return RedisConstant.CACHE_REBUILD_TOPIC;
+    }
+}

@@ -10,6 +10,7 @@ import com.topview.mapper.UserMapper;
 import com.topview.result.Result;
 import com.topview.server.UserServer;
 import com.topview.util.JsonUtil;
+import com.topview.util.RedisKeyUtil;
 import com.topview.utils.CodeUtil;
 import com.topview.utils.JwtUtil;
 import com.topview.utils.RegexUtils;
@@ -58,7 +59,7 @@ public class UserServerImpl implements UserServer {
             return Result.error("手机号格式错误");
         }
 
-        String key = RedisConstant.LOGIN_CODE + phone;
+        String key = RedisKeyUtil.loginCodeKey(phone);
         RBucket<String> bucket = redissonClient.getBucket(key);
         String storedCode = bucket.get();
 
@@ -131,7 +132,7 @@ public class UserServerImpl implements UserServer {
 
     private String generateToken(Long userId) {
         String token = UUID.randomUUID().toString();
-        String tokenKey = RedisConstant.USER_TOKEN + token;
+        String tokenKey = RedisKeyUtil.userTokenKey(token);
         RBucket<Long> userTokenBucket = redissonClient.getBucket(tokenKey);
         userTokenBucket.set(userId, Duration.of(RedisConstant.USER_TOKEN_TTL, ChronoUnit.MINUTES));
         return token;
@@ -143,7 +144,7 @@ public class UserServerImpl implements UserServer {
             return Result.error("手机号格式错误");
         }
 
-        String key = RedisConstant.LOGIN_CODE + phone;
+        String key = RedisKeyUtil.loginCodeKey(phone);
         RBucket<String> bucket = redissonClient.getBucket(key);
 
         if (bucket.get() != null) {

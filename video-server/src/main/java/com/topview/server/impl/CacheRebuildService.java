@@ -3,6 +3,7 @@ package com.topview.server.impl;
 import com.topview.constant.RedisConstant;
 import com.topview.entity.Video;
 import com.topview.mapper.VideoMapper;
+import com.topview.util.RedisKeyUtil;
 import org.redisson.api.RLock;
 import org.redisson.api.RMap;
 import org.redisson.api.RScoredSortedSet;
@@ -58,7 +59,7 @@ public class CacheRebuildService {
      * 重建排序缓存（在线程池中执行）。
      */
     public void rebuildSortCache(long groupId, String sort) {
-        String lockKey = RedisConstant.CACHE_REBUILD_LOCK + "sort:" + groupId + ":" + sort;
+        String lockKey = RedisKeyUtil.cacheRebuildLockKey("sort:" + groupId + ":" + sort);
         RLock lock = redissonClient.getLock(lockKey);
         try {
             if (!lock.tryLock(0, RedisConstant.CACHE_REBUILD_LOCK_TTL, java.util.concurrent.TimeUnit.SECONDS)) {
@@ -67,7 +68,7 @@ public class CacheRebuildService {
 
             List<Video> videos = videoMapper.listAllPublishedBySort(sort);
 
-            String zSetKey = RedisConstant.VIDEO_LIST + groupId + ":" + RedisConstant.SORT + sort;
+            String zSetKey = RedisKeyUtil.videoListKey(groupId, sort);
             RScoredSortedSet<String> zset = redissonClient.getScoredSortedSet(zSetKey);
             zset.clear();
 
@@ -92,7 +93,7 @@ public class CacheRebuildService {
      * 重建详情缓存（在线程池中执行）。
      */
     public void rebuildDetailHashCache() {
-        String lockKey = RedisConstant.CACHE_REBUILD_LOCK + "detail:hash";
+        String lockKey = RedisKeyUtil.cacheRebuildLockKey("detail:hash");
         RLock lock = redissonClient.getLock(lockKey);
         try {
             if (!lock.tryLock(0, RedisConstant.CACHE_REBUILD_LOCK_TTL, java.util.concurrent.TimeUnit.SECONDS)) {

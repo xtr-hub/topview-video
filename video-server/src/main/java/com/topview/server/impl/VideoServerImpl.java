@@ -18,6 +18,7 @@ import com.topview.result.PageResult;
 import com.topview.result.Result;
 import com.topview.server.VideoServer;
 import com.topview.util.JsonUtil;
+import com.topview.util.RedisKeyUtil;
 import com.topview.utils.FileUtil;
 import com.topview.vo.UploadVO;
 
@@ -159,7 +160,7 @@ public class VideoServerImpl implements VideoServer {
         }
 
         long groupId = getGroupId(userId);
-        String zSetKey = RedisConstant.VIDEO_LIST + groupId + ":" + RedisConstant.SORT + sort;
+        String zSetKey = RedisKeyUtil.videoListKey(groupId, sort);
 
         int start = (page - 1) * size;
         int end = start + size - 1;
@@ -211,7 +212,7 @@ public class VideoServerImpl implements VideoServer {
      */
     public void addToExcludeSet(long userId, long videoId){
         long groupId = getGroupId(userId);
-        String excludeKey = RedisConstant.EXCLUDE_VIDEO + groupId;
+        String excludeKey = RedisKeyUtil.excludeVideoKey(groupId);
         RSet<Long> set = redissonClient.getSet(excludeKey);
         set.expireIfSet(Duration.of(RedisConstant.EXCLUDE_VIDEO_TTL, ChronoUnit.HOURS));
         set.add(videoId);
@@ -357,8 +358,8 @@ public class VideoServerImpl implements VideoServer {
 
         //构建key
         long groupId = getGroupId(userId);
-        String excludeKey = RedisConstant.EXCLUDE_VIDEO + groupId;
-        String ZSetKey = RedisConstant.VIDEO_LIST + groupId + ":" + RedisConstant.SORT + "latest";
+        String excludeKey = RedisKeyUtil.excludeVideoKey(groupId);
+        String ZSetKey = RedisKeyUtil.videoListKey(groupId, "latest");
 
         //获取用户最近看过或者收藏过的视频
         RSet<Long> set = redissonClient.getSet(excludeKey);
@@ -420,7 +421,7 @@ public class VideoServerImpl implements VideoServer {
      * 获取用户分组ID：先从 Redis 查，没有则返回默认分组并发消息触发异步计算。
      */
     private long getGroupId(Long userId){
-        String groupKey = RedisConstant.USER_GROUP + userId;
+        String groupKey = RedisKeyUtil.userGroupKey(userId);
         RBucket<Long> groupBucket = redissonClient.getBucket(groupKey);
         Long cachedGroup = groupBucket.get();
         if(cachedGroup != null){
