@@ -7,15 +7,13 @@ import com.topview.constant.RedisConstant;
 import com.topview.entity.Video;
 import com.topview.mapper.VideoMapper;
 import com.topview.utils.RedisKeyUtil;
+import org.redisson.api.RBatch;
 import org.redisson.api.RMap;
-import org.redisson.api.RScoredSortedSet;
 import org.redisson.api.RedissonClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Component
 public class VideoTask {
@@ -59,32 +57,48 @@ public class VideoTask {
             }
         }
 
-        //更新详情缓存中的 playCount，并精细更新热门排序缓存
-        RMap<String, Video> detailMap = redissonClient.getMap(RedisConstant.VIDEO_DETAIL_HASH);
-        RScoredSortedSet<String> hotZSet = redissonClient.getScoredSortedSet(RedisKeyUtil.videoListKey(RedisConstant.DEFAULT_GROUP_ID, "hot"));
+        //先读取详情缓存中受影响的数据
+        Set<String> videoIdStrs = new HashSet<>();
+        Map<String, Integer> increments = new HashMap<>();
         for (Map.Entry<Long, Integer> e : entries) {
-            String videoIdStr = String.valueOf(e.getKey());
-            int increment = e.getValue();
+            String idStr = String.valueOf(e.getKey());
+            videoIdStrs.add(idStr);
+            increments.put(idStr, e.getValue());
+        }
 
-            //更新详情缓存
-            if(detailMap != null && !detailMap.isEmpty()){
-                Video video = detailMap.get(videoIdStr);
-                if(video != null && video.getPlayCount() != null){
+        RMap<String, Video> detailMap = redissonClient.getMap(RedisConstant.VIDEO_DETAIL_HASH);
+        Map<String, Video> existingVideos = detailMap.getAll(videoIdStrs);
+
+        //使用RBatch批量执行所有写操作
+        RBatch batch = redissonClient.createBatch();
+        String hotKey = RedisKeyUtil.videoListKey(RedisConstant.DEFAULT_GROUP_ID, "hot");
+        String playCountKey = RedisKeyUtil.playCountKey();
+
+        for (String videoIdStr : videoIdStrs) {
+            int increment = increments.get(videoIdStr);
+
+            //更新详情缓存中的 playCount
+            if(existingVideos.containsKey(videoIdStr)){
+                Video video = existingVideos.get(videoIdStr);
+                if(video.getPlayCount() != null){
                     video.setPlayCount(video.getPlayCount() + increment);
-                    detailMap.put(videoIdStr, video);
                 }
+                batch.getMap(RedisConstant.VIDEO_DETAIL_HASH).fastPutAsync(videoIdStr, video);
             }
 
             //精细更新热门排序缓存的分数
-            if(hotZSet != null && hotZSet.contains(videoIdStr)){
-                hotZSet.addScore(videoIdStr, increment);
-            }
+            batch.getScoredSortedSet(hotKey).addScoreAsync(videoIdStr, increment);
         }
 
         //清空播放量计数器
-        playMap.clear();
+        batch.getMap(playCountKey).deleteAsync();
 
-        logger.info("播放量缓存同步完成: 成功{}/{}条", successCount, entries.size());
+        try {
+            batch.execute();
+            logger.info("播放量缓存同步完成: 成功{}/{}条", successCount, entries.size());
+        } catch (Exception ex) {
+            logger.error("播放量缓存批量更新失败", ex);
+        }
     }
 
 }
