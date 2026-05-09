@@ -2,7 +2,9 @@ package com.topview.server.impl;
 
 import com.topview.constant.RedisConstant;
 import com.topview.core.DatabaseManager;
+import com.topview.entity.User;
 import com.topview.entity.Video;
+import com.topview.mapper.UserMapper;
 import com.topview.mapper.VideoMapper;
 import com.topview.session.SqlSessionFactory;
 import com.topview.utils.RedisKeyUtil;
@@ -114,6 +116,11 @@ public class CacheRebuildService {
                 return mapper.listAllPublished();
             });
 
+            //查询用户详情
+            for (Video video : videos) {
+                queryUserInfo(video);
+            }
+
             RMap<String, Video> detailMap = redissonClient.getMap(RedisConstant.VIDEO_DETAIL_HASH);
             detailMap.clear();
 
@@ -173,4 +180,18 @@ public class CacheRebuildService {
                     : (double) index;
         };
     }
+
+    /**
+     * 查询视频表中的user信息
+     * @param video
+     */
+    public void queryUserInfo(Video video){
+        DatabaseManager.executeWithSession(sqlSessionFactory, sqlSession -> {
+            UserMapper userMapper = sqlSession.getMapper(UserMapper.class);
+            User user = userMapper.getById(video.getUserId());
+            video.setUsername(user.getUsername());
+            video.setUserImage(user.getImage());
+        });
+    }
+
 }
