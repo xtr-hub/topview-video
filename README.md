@@ -4,14 +4,17 @@
 
 ## 项目简介
 
-本项目是一个多模块的 Java Web 应用，包含轻量级数据库 ORM 框架、自研的 Spring 风格 IOC 容器以及完整的用户认证系统。所有核心组件均为手写实现，深入理解 Spring 和 MyBatis 的设计原理。
+本项目是一个多模块的 Java Web 应用，包含自研的 Lombok 风格注解处理器、轻量级数据库 ORM 框架、自研的 Spring 风格 IOC 容器以及完整的视频管理系统。所有核心组件均为手写实现，深入理解 Spring 和 MyBatis 的设计原理。
 
 **核心特性：**
--  自研 IOC 容器：支持依赖注入、Bean 生命周期管理、配置类
--  自研 ORM 框架：注解驱动 SQL、自动结果映射、事务管理
--  Web 框架：RESTful 路由、参数绑定、过滤器链
+-  自研 IOC 容器：支持依赖注入、Bean 生命周期管理、配置类、拓扑排序启动
+-  自研 ORM 框架：注解驱动 SQL、动态 SQL Provider、自动结果映射、事务管理
+-  Web 框架：RESTful 路由、参数绑定、过滤器链、静态资源处理
 -  用户认证：JWT Token、Redis 缓存、验证码登录
 -  密码安全：HMAC-SHA256 哈希加密
+-  缓存系统：Redis Pub/Sub 异步重建、分布式锁、分页排序缓存 + 详情 Hash 缓存
+-  定时任务：`@Task` 注解驱动，独立守护线程循环执行
+-  视频管理：上传、列表、详情、删除/更新、评论、收藏、播放量统计
 
 ## 开发日志
 1. 现在正在尝试直接通过修改AST树开发一个可用的lombok框架
@@ -47,10 +50,6 @@
 31. 调试了个非常离奇的bug，相关过程已经整理在[缓存重建 SQL 查询返回 0 条修复记录](video-server/src/main/resources/docs/bugfix-cache-rebuild-zero-rows.md)
 32. 给框架添加了个执行定时任务的功能，实现视频播放量定时从缓存中统计的功能，使用RBatch保证重建过程中的原子性，同时降低网络开销
 33. 犯了个低级错误，忘记HashMap与HashSet不保证返回顺序了，我直接在排序查询中使用了，现已修复
-
-## 项目简介
-
-本项目是一个多模块的 Java Web 应用，包含自研的 Lombok 风格注解处理器、轻量级数据库 ORM 框架以及自研的 Spring 风格 IOC 容器。
 
 ## 建表语句
 ```sql
@@ -133,6 +132,7 @@ video-management/
 - **懒加载注册**：Mapper 接口在首次使用时自动注册，无需启动时扫描
 - **注解驱动映射**：`@Entity` 和 `@Column` 注解实现精确的字段映射
 - **模板方法模式**：`DatabaseManager.executeWithSession` 封装事务管理逻辑
+- **动态 SQL**：`@SelectProvider`/`@UpdateProvider`/`@InsertProvider`/`@DeleteProvider` 支持根据参数动态拼接 SQL
 
 **核心组件：**
 
@@ -149,7 +149,7 @@ video-management/
 
 ### 2. my-spring-boot
 
-自研的 Spring 风格 IOC 容器，支持自动依赖注入、组件扫描和 Web 路由。
+自研的 Spring 风格 IOC 容器，支持自动依赖注入、组件扫描、Web 路由和定时任务。
 
 **特性：**
 - 基于注解的组件扫描（`@Component`、`@Service`、`@RequestController`）
@@ -160,6 +160,7 @@ video-management/
 - 过滤器链支持（`@Filters`）
 - 内置 HTTP 服务器（基于 JDK HttpServer）
 - 类路径扫描器（`ClassPathBeanDefinitionScanner`）
+- **定时任务调度**（`@Task` 注解驱动，每个任务独立守护线程循环执行）
 
 **核心组件：**
 
@@ -173,7 +174,9 @@ video-management/
 | `AbstractHandler` | HTTP 请求处理器，负责路由分发和参数绑定 |
 | `SpringApplication` | 应用启动类 |
 | `ClassPathBeanDefinitionScanner` | 类路径扫描器 |
+| `SpringApplication` | 应用启动类，负责启动定时任务与 HTTP 服务器 |
 | `Filter` | 过滤器接口，支持认证拦截 |
+| `@Task` | 定时任务注解，支持自定义执行间隔（毫秒） |
 
 **使用示例：**
 
@@ -332,6 +335,24 @@ ApplicationContext context = new AnnotationConfigApplicationContext(Application.
 UserService userService = context.getBean(UserService.class);
 ```
 
+### 使用定时任务
+
+```java
+@Component
+public class CacheCleanTask {
+
+    @Autowired
+    private CacheService cacheService;
+
+    @Task(value = "清理过期缓存", interval = 300000) // 每 5 分钟执行一次
+    public void cleanExpiredCache() {
+        cacheService.clearExpired();
+    }
+}
+```
+
+每个 `@Task` 标注的方法会在应用启动时自动注册为独立的守护线程，按指定间隔循环执行。
+
 ### 创建 Web Controller
 
 1. 使用 `@RequestController` 定义 Controller 和基础路径
@@ -394,21 +415,24 @@ public class Application {
 - [x] 过滤器链（`@Filters`、Token 认证）
 - [x] 密码哈希加密（HMAC-SHA256）
 - [x] 用户认证系统（手机号/用户名登录，支持自动注册）
-- [x] Redis 缓存集成（验证码、Token）
+- [x] Redis 缓存集成（验证码、Token、分页排序、详情缓存）
 - [x] JWT Token 生成与验证
 - [x] 统一结果封装（Result）
 - [x] 视频上传（multipart/form-data 解析、自动获取时长/大小）
-- [x] 视频列表查询（分页、排序：latest/hot/like）
+- [x] 视频列表查询（分页、排序：latest/hot/like，按排序顺序返回）
+- [x] 视频详情查询（Redis Hash 缓存 + 数据库降级）
+- [x] 视频删除/更新（级联操作、事务原子性）
 - [x] 异步缓存重建（Redis Pub/Sub + 分布式锁 + 线程池）
+- [x] 播放量异步统计（Redis 计数器 + 定时任务批量同步 + RBatch 原子更新）
 - [x] 评论系统（发表、回复、列表分页、点赞、删除）
+- [x] 收藏系统
 - [x] @Bean 方法参数依赖注入（Spring 风格）
 - [x] CONFIG Bean 拓扑排序启动（自动推导依赖顺序）
+- [x] 定时任务调度（`@Task` 注解，独立守护线程）
 
 ### 开发中
-- [ ] 视频详情查询
-- [ ] 视频删除/更新
-- [ ] 点赞/收藏功能
-- [ ] 搜索/推荐功能
+- [ ] 搜索功能
+- [ ] 智能推荐算法
 
 ## 注意事项
 
@@ -421,6 +445,7 @@ public class Application {
 7. Redis 配置在 `RedissonConfig` 中，需确保 Redis 服务正常运行
 8. 数据库配置在 `conn-database/src/main/resources/hikari.properties`
 9. Token 认证通过 `@Filters` 注解的 Filter 实现，支持白名单配置
+10. 定时任务通过 `@Task(interval = 毫秒)` 配置执行间隔，每个任务独立守护线程
 
 ## 许可证
 
