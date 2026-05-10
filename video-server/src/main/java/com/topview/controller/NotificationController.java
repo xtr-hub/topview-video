@@ -12,14 +12,14 @@ public class    NotificationController {
     @Autowired
     private NotificationService notificationService;
 
-    @GetMapping
+    @GetMapping("")
     public Result<PageResult<NotificationVO>> listNotifications(@RequestParam("page") int page,
                                                                  @RequestParam("size") int size,
                                                                  @RequestParam("type") String type) {
         return notificationService.listNotifications(page, size, type);
     }
 
-    @PostMapping
+    @PostMapping("")
     public Result markAllRead() {
         return notificationService.markAllRead();
     }
