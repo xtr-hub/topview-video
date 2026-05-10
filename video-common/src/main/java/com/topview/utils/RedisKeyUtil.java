@@ -55,4 +55,8 @@ public final class RedisKeyUtil {
     public static String followingKey(Long userId) {
         return RedisConstant.FOLLOWING_SET + userId;
     }
+
+    public static String notifyKey(Long userId) {
+        return RedisConstant.NOTIFY_PREFIX + userId;
+    }
 }

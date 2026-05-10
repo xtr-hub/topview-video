@@ -4,18 +4,24 @@ import com.topview.annotation.Autowired;
 import com.topview.annotation.Service;
 import com.topview.context.BaseContext;
 import com.topview.entity.Comment;
+import com.topview.entity.Notification;
 import com.topview.entity.User;
 import com.topview.entity.Video;
 import com.topview.mapper.CommentMapper;
+import com.topview.mapper.FollowMapper;
+import com.topview.mapper.NotificationMapper;
 import com.topview.mapper.UserMapper;
 import com.topview.mapper.VideoMapper;
 import com.topview.result.PageResult;
 import com.topview.result.Result;
 import com.topview.server.AdminService;
 import com.topview.util.JsonUtil;
+import com.topview.utils.RedisKeyUtil;
 import com.topview.vo.AdminCommentVO;
 import com.topview.vo.AdminStatsVO;
 import com.topview.vo.UserVO;
+import org.redisson.api.RScoredSortedSet;
+import org.redisson.api.RedissonClient;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -32,6 +38,12 @@ public class AdminServiceImpl implements AdminService {
 
     @Autowired
     private CommentMapper commentMapper;
+    @Autowired
+    private FollowMapper followMapper;
+    @Autowired
+    private NotificationMapper notificationMapper;
+    @Autowired
+    private RedissonClient redissonClient;
 
     @Override
     public Result<AdminStatsVO> getStats() {
@@ -92,6 +104,37 @@ public class AdminServiceImpl implements AdminService {
         updateVideo.setStatus(status);
         updateVideo.setUpdateTime(LocalDateTime.now());
         videoMapper.update(updateVideo);
+
+        // 视频审核通过时向作者的关注者发送通知
+        if (status != null && status == 1) {
+            Long authorId = video.getUserId();
+            int offset = 0;
+            int batchSize = 100;
+            String title = "视频发布";
+            String content = "你关注的用户发布了新视频";
+            List<User> followers;
+            do {
+                followers = followMapper.listFollowers(authorId, offset, batchSize);
+                if (followers != null && !followers.isEmpty()) {
+                    for (User follower : followers) {
+                        Notification notification = new Notification();
+                        notification.setUserId(follower.getId());
+                        notification.setType("video");
+                        notification.setTitle(title);
+                        notification.setContent(content);
+                        notification.setVideoId(videoId);
+                        notification.setIsRead((byte) 0);
+                        notificationMapper.insert(notification);
+                        Long notificationId = notificationMapper.getLatestIdByUserId(follower.getId());
+                        if (notificationId != null) {
+                            RScoredSortedSet<String> notifySet = redissonClient.getScoredSortedSet(RedisKeyUtil.notifyKey(follower.getId()));
+                            notifySet.add(System.currentTimeMillis(), String.valueOf(notificationId));
+                        }
+                    }
+                    offset += followers.size();
+                }
+            } while (followers != null && followers.size() == batchSize);
+        }
 
         return Result.success();
     }
