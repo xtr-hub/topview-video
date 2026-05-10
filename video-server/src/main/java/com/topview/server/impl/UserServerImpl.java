@@ -37,6 +37,9 @@ public class UserServerImpl implements UserServer {
     @Autowired
     private UserMapper userMapper;
 
+    @Autowired
+    private CacheRebuildService cacheRebuildService;
+
     @Override
     public Result<String> login(UserDTO userDTO) {
         if (userDTO.getPhone() != null) {
@@ -87,7 +90,7 @@ public class UserServerImpl implements UserServer {
             user.setRole((byte) 0);
             user.setUsername(userDTO.getUsername());
             user.setCreateTime(LocalDateTime.now());
-            user.setCreateTime(LocalDateTime.now());
+            user.setUpdateTime(LocalDateTime.now());
             try {
                 userMapper.insert(user);
                 user = userMapper.getByPhone(phone);
@@ -184,6 +187,15 @@ public class UserServerImpl implements UserServer {
         Long userId = BaseContext.getCurrentId();
         user.setId(userId);
         userMapper.update(user);
+
+        // 如果更新了用户名或头像，同步更新该用户所有视频的缓存
+        if (userDTO.getUsername() != null || userDTO.getImage() != null) {
+            User updated = userMapper.getById(userId);
+            if (updated != null) {
+                cacheRebuildService.updateUserVideoCache(userId, updated.getUsername(), updated.getImage());
+            }
+        }
+
         return Result.success();
     }
 
@@ -227,6 +239,8 @@ public class UserServerImpl implements UserServer {
         updateUser.setId(userId);
         updateUser.setImage(avatarUrl);
         userMapper.update(updateUser);
+
+        cacheRebuildService.updateUserVideoCache(userId, null, avatarUrl);
 
         return Result.success(avatarUrl);
     }

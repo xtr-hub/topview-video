@@ -14,7 +14,10 @@
 -  密码安全：HMAC-SHA256 哈希加密
 -  缓存系统：Redis Pub/Sub 异步重建、分布式锁、分页排序缓存 + 详情 Hash 缓存
 -  定时任务：`@Task` 注解驱动，独立守护线程循环执行
--  视频管理：上传、列表、详情、删除/更新、评论、收藏、播放量统计
+-  视频管理：上传、列表、详情、删除/更新、评论、点赞、收藏、播放量统计
+-  社交功能：关注/取关、关注列表、粉丝列表、关注状态查询
+-  观看历史：Redis RScoredSortedSet 按时间排序，分页查询
+-  优惠券系统：抢购、库存控制、用户优惠券列表
 
 ## 开发日志
 1. 现在正在尝试直接通过修改AST树开发一个可用的lombok框架
@@ -50,6 +53,8 @@
 31. 调试了个非常离奇的bug，相关过程已经整理在[缓存重建 SQL 查询返回 0 条修复记录](video-server/src/main/resources/docs/bugfix-cache-rebuild-zero-rows.md)
 32. 给框架添加了个执行定时任务的功能，实现视频播放量定时从缓存中统计的功能，使用RBatch保证重建过程中的原子性，同时降低网络开销
 33. 犯了个低级错误，忘记HashMap与HashSet不保证返回顺序了，我直接在排序查询中使用了，现已修复
+34. 实现了收藏点赞关注功能
+35. 用户信息更新时视频信息也要跟着更新
 
 ## 建表语句
 ```sql
@@ -98,6 +103,37 @@ create table collection(
                            user_id bigint unsigned not null,
                            create_time timestamp default current_timestamp,
                            unique key uk_video_user (video_id, user_id)
+);
+create table follow(
+    id bigint unsigned primary key AUTO_INCREMENT,
+    user_id bigint unsigned not null,
+    target_user_id bigint unsigned not null,
+    create_time timestamp default current_timestamp,
+    unique key uk_user_target (user_id, target_user_id),
+    key idx_target_user (target_user_id)
+);
+create table coupon(
+    id bigint unsigned primary key AUTO_INCREMENT,
+    name varchar(100) not null,
+    discount decimal(10,2) not null,
+    discount_type varchar(20) not null,
+    min_amount decimal(10,2) default 0.00,
+    total_stock int not null default 0,
+    remaining_stock int not null default 0,
+    video_id bigint default null,
+    expire_time timestamp not null,
+    create_time timestamp default current_timestamp,
+    key idx_video (video_id)
+);
+create table user_coupon(
+    id bigint unsigned primary key AUTO_INCREMENT,
+    user_id bigint unsigned not null,
+    coupon_id bigint unsigned not null,
+    status tinyint not null default 0 comment "0-未使用, 1-已使用, 2-已过期",
+    grab_time timestamp default current_timestamp,
+    use_time timestamp default null,
+    key idx_user_status (user_id, status),
+    key idx_coupon (coupon_id)
 );
 ```
 
@@ -425,14 +461,24 @@ public class Application {
 - [x] 异步缓存重建（Redis Pub/Sub + 分布式锁 + 线程池）
 - [x] 播放量异步统计（Redis 计数器 + 定时任务批量同步 + RBatch 原子更新）
 - [x] 评论系统（发表、回复、列表分页、点赞、删除）
-- [x] 收藏系统
+- [x] 收藏系统（收藏/取消收藏、收藏列表、幂等控制）
+- [x] 点赞系统（点赞/取消点赞、幂等控制）
+- [x] 用户信息修改与头像上传
+- [x] 用户视频列表（按 user_id 分页查询）
+- [x] 视频缓存中用户信息同步更新（用户名/头像变更时自动刷新）
+- [x] 关注/取关系统（不能关注自己、幂等控制、Redis 缓存）
+- [x] 关注列表/粉丝列表（分页查询）
+- [x] 关注状态查询（Redis 优先 + DB 降级）
+- [x] 观看历史（Redis RScoredSortedSet 按时间排序、分页查询）
+- [x] 优惠券系统（抢购、库存控制、过期检查、重复领取拦截）
+- [x] 用户优惠券列表（分页查询）
 - [x] @Bean 方法参数依赖注入（Spring 风格）
 - [x] CONFIG Bean 拓扑排序启动（自动推导依赖顺序）
 - [x] 定时任务调度（`@Task` 注解，独立守护线程）
+- [x] ORM COUNT 查询类型兼容（BigInteger → Long/Integer 自动转换）
 
 ### 开发中
 - [ ] 搜索功能
-- [ ] 智能推荐算法
 
 ## 注意事项
 
@@ -446,6 +492,9 @@ public class Application {
 8. 数据库配置在 `conn-database/src/main/resources/hikari.properties`
 9. Token 认证通过 `@Filters` 注解的 Filter 实现，支持白名单配置
 10. 定时任务通过 `@Task(interval = 毫秒)` 配置执行间隔，每个任务独立守护线程
+11. 新增表 `follow`（关注）、`coupon`（优惠券）、`user_coupon`（用户优惠券），首次部署需执行建表语句
+12. 观看历史使用 Redis RScoredSortedSet（`watch:history:{userId}`），TTL 为 30 天，无需建表
+13. 关注功能使用 Redis RSet（`following:{userId}`）缓存用户关注关系
 
 ## 许可证
 

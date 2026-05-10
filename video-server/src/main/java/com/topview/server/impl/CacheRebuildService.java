@@ -221,4 +221,28 @@ public class CacheRebuildService {
         });
     }
 
+    /**
+     * 增量更新详情 Hash 中某条视频的用户信息（username、userImage）。
+     */
+    public void updateUserVideoCache(Long userId, String username, String userImage) {
+        DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
+            VideoMapper mapper = session.getMapper(VideoMapper.class);
+            List<Video> videos = mapper.listByUserId(userId, 0, Integer.MAX_VALUE);
+            if (videos == null || videos.isEmpty()) {
+                return;
+            }
+
+            RMap<String, Video> detailMap = redissonClient.getMap(RedisConstant.VIDEO_DETAIL_HASH);
+            for (Video v : videos) {
+                Video cached = detailMap.get(String.valueOf(v.getId()));
+                if (cached != null) {
+                    cached.setUsername(username);
+                    cached.setUserImage(userImage);
+                    detailMap.put(String.valueOf(v.getId()), cached);
+                }
+            }
+            logger.info("用户 {} 的视频缓存用户信息已更新，共 {} 条视频", userId, videos.size());
+        });
+    }
+
 }
