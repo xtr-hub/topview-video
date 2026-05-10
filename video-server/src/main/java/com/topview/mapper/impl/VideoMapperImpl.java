@@ -136,4 +136,35 @@ public class VideoMapperImpl implements VideoMapper {
         });
     }
 
+    @Override
+    public void incrementLikedCount(Long videoId) {
+        DatabaseManager.executeWithSession(sqlSessionFactory, sqlSession -> {
+            VideoMapper mapper = sqlSession.getMapper(VideoMapper.class);
+            mapper.incrementLikedCount(videoId);
+        });
+    }
+
+    @Override
+    public void decrementLikedCount(Long videoId) {
+        DatabaseManager.executeWithSession(sqlSessionFactory, sqlSession -> {
+            VideoMapper mapper = sqlSession.getMapper(VideoMapper.class);
+            mapper.decrementLikedCount(videoId);
+        });
+    }
+
+    @Override
+    public void incrementCollectionCount(Long videoId) {
+        DatabaseManager.executeWithSession(sqlSessionFactory, sqlSession -> {
+            VideoMapper mapper = sqlSession.getMapper(VideoMapper.class);
+            mapper.incrementCollectionCount(videoId);
+        });
+    }
+
+    @Override
+    public void decrementCollectionCount(Long videoId) {
+        DatabaseManager.executeWithSession(sqlSessionFactory, sqlSession -> {
+            VideoMapper mapper = sqlSession.getMapper(VideoMapper.class);
+            mapper.decrementCollectionCount(videoId);
+        });
+    }
 }

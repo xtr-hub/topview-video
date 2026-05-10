@@ -8,6 +8,8 @@ import com.topview.model.ParseResult;
 import com.topview.result.PageResult;
 import com.topview.result.Result;
 import com.topview.server.CommentService;
+import com.topview.server.VideoCollectionService;
+import com.topview.server.VideoLikeService;
 import com.topview.server.VideoServer;
 import com.topview.vo.CommentVO;
 import com.topview.vo.UploadVO;
@@ -22,6 +24,12 @@ public class VideoController {
 
     @Autowired
     private CommentService commentService;
+
+    @Autowired
+    private VideoLikeService videoLikeService;
+
+    @Autowired
+    private VideoCollectionService videoCollectionService;
 
     //框架自动解析multipart请求并注入ParseResult
     @PostMapping("/upload")
@@ -82,5 +90,25 @@ public class VideoController {
                                              @RequestParam("size") int size){
         Long userId = BaseContext.getCurrentId();
         return videoServer.getRecommends(userId, page, size);
+    }
+
+    @PostMapping("/{video_id}/like")
+    public Result like(@PathVariable("video_id") long videoId) {
+        return videoLikeService.like(videoId);
+    }
+
+    @DeleteMapping("/{video_id}/like")
+    public Result cancelLike(@PathVariable("video_id") long videoId) {
+        return videoLikeService.cancelLike(videoId);
+    }
+
+    @PostMapping("/{video_id}/collect")
+    public Result collect(@PathVariable("video_id") long videoId) {
+        return videoCollectionService.collect(videoId);
+    }
+
+    @DeleteMapping("/{video_id}/collect")
+    public Result cancelCollect(@PathVariable("video_id") long videoId) {
+        return videoCollectionService.cancelCollect(videoId);
     }
 }

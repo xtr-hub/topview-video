@@ -50,4 +50,16 @@ public interface VideoMapper {
 
     @UpdateProvider(type = VideoProvider.class, method = "updatePlayCount")
     void updatePlayCount(Long videoId, Integer plusPlayCount);
+
+    @UpdateProvider(type = VideoProvider.class, method = "incrementLikedCount")
+    void incrementLikedCount(Long videoId);
+
+    @UpdateProvider(type = VideoProvider.class, method = "decrementLikedCount")
+    void decrementLikedCount(Long videoId);
+
+    @UpdateProvider(type = VideoProvider.class, method = "incrementCollectionCount")
+    void incrementCollectionCount(Long videoId);
+
+    @UpdateProvider(type = VideoProvider.class, method = "decrementCollectionCount")
+    void decrementCollectionCount(Long videoId);
 }

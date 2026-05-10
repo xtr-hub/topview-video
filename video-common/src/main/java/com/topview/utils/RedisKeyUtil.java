@@ -39,4 +39,12 @@ public final class RedisKeyUtil {
     }
 
     public static String playCountKey(){return RedisConstant.PLAY_COUNT;}
+
+    public static String videoLikeKey(Long videoId) {
+        return RedisConstant.VIDEO_LIKE + videoId;
+    }
+
+    public static String videoCollectKey(Long userId) {
+        return RedisConstant.VIDEO_COLLECT + userId;
+    }
 }

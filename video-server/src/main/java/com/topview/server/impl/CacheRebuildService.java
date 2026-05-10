@@ -194,4 +194,31 @@ public class CacheRebuildService {
         });
     }
 
+    /**
+     * 增量更新视频在排序 ZSet 中的分数（like 和 hot）。
+     */
+    public void updateVideoSortScore(Long videoId, Video video) {
+        String likeKey = RedisKeyUtil.videoListKey(RedisConstant.DEFAULT_GROUP_ID, "like");
+        RScoredSortedSet<String> likeZSet = redissonClient.getScoredSortedSet(likeKey);
+        if (likeZSet.isExists()) {
+            likeZSet.addScore(String.valueOf(videoId), video.getLikedCount() != null ? video.getLikedCount().doubleValue() : 0);
+        }
+
+        String hotKey = RedisKeyUtil.videoListKey(RedisConstant.DEFAULT_GROUP_ID, "hot");
+        RScoredSortedSet<String> hotZSet = redissonClient.getScoredSortedSet(hotKey);
+        if (hotZSet.isExists()) {
+            hotZSet.addScore(String.valueOf(videoId), video.getPlayCount() != null ? video.getPlayCount().doubleValue() : 0);
+        }
+    }
+
+    /**
+     * 从数据库查询最新视频状态。
+     */
+    public Video getVideoFromDB(Long videoId) {
+        return DatabaseManager.executeWithSession(sqlSessionFactory, session -> {
+            VideoMapper mapper = session.getMapper(VideoMapper.class);
+            return mapper.getById(videoId);
+        });
+    }
+
 }

@@ -200,6 +200,15 @@ public class VideoServerImpl implements VideoServer {
             }
         }
 
+        if (userId != null && !videos.isEmpty()) {
+            RSet<String> userCollectSet = redissonClient.getSet(RedisKeyUtil.videoCollectKey(userId));
+            for (Video v : videos) {
+                RSet<String> likeSet = redissonClient.getSet(RedisKeyUtil.videoLikeKey(v.getId()));
+                v.setIsLike(likeSet.contains(String.valueOf(userId)));
+                v.setIsCollected(userCollectSet.contains(String.valueOf(v.getId())));
+            }
+        }
+
         return Result.success(new PageResult<>(map.size(), videos));
     }
 
@@ -229,6 +238,15 @@ public class VideoServerImpl implements VideoServer {
             if(video == null) return Result.error("视频不存在");
             map.put(String.valueOf(videoId), video);
         }
+
+        if (userId != null) {
+            RSet<String> likeSet = redissonClient.getSet(RedisKeyUtil.videoLikeKey(videoId));
+            video.setIsLike(likeSet.contains(String.valueOf(userId)));
+
+            RSet<String> collectSet = redissonClient.getSet(RedisKeyUtil.videoCollectKey(userId));
+            video.setIsCollected(collectSet.contains(String.valueOf(videoId)));
+        }
+
         updatePlayCount(videoId);
         return Result.success(video);
     }
@@ -264,6 +282,11 @@ public class VideoServerImpl implements VideoServer {
         if (video.getStatus() == 1) {
             cacheRebuildService.removeFromDetailHash(videoId);
         }
+
+        // 清理点赞 Redis Set
+        String likeSetKey = RedisKeyUtil.videoLikeKey(videoId);
+        RSet<String> likeSet = redissonClient.getSet(likeSetKey);
+        likeSet.delete();
 
         //删除文件
         String videoFilename = extractFilenameFromUrl(video.getVideo());

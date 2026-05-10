@@ -164,6 +164,26 @@ public class VideoProvider {
 
     public ProviderSQL updatePlayCount(Long videoId, Integer plusPlayCount){
         String sql = "update video set play_count = play_count + ? where id = ?";
-        return new ProviderSQL(sql, new Object[]{videoId, plusPlayCount});
+        return new ProviderSQL(sql, new Object[]{plusPlayCount, videoId});
+    }
+
+    public ProviderSQL incrementLikedCount(Long videoId) {
+        String sql = "update video set liked_count = liked_count + 1 where id = ?";
+        return new ProviderSQL(sql, new Object[]{videoId});
+    }
+
+    public ProviderSQL decrementLikedCount(Long videoId) {
+        String sql = "update video set liked_count = greatest(liked_count - 1, 0) where id = ?";
+        return new ProviderSQL(sql, new Object[]{videoId});
+    }
+
+    public ProviderSQL incrementCollectionCount(Long videoId) {
+        String sql = "update video set collection_count = collection_count + 1 where id = ?";
+        return new ProviderSQL(sql, new Object[]{videoId});
+    }
+
+    public ProviderSQL decrementCollectionCount(Long videoId) {
+        String sql = "update video set collection_count = greatest(collection_count - 1, 0) where id = ?";
+        return new ProviderSQL(sql, new Object[]{videoId});
     }
 }
