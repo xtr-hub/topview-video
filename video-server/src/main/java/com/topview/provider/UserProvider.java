@@ -28,8 +28,11 @@ public class UserProvider {
             sql.append("image = ?, ");
             params.add(user.getImage());
         }
+        if (user.getRole() != null) {
+            sql.append("role = ?, ");
+            params.add(user.getRole());
+        }
 
-        // 去掉末尾多余的 ", "
         if (params.isEmpty()) {
             throw new IllegalArgumentException("至少需要一个非 null 字段");
         }

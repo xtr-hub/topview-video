@@ -20,4 +20,6 @@ public interface VideoServer {
     Result<Video> updateVideo(long videoId, String videoName, ParseResult parseResult);
 
     Result<List<Video>> getRecommends(Long userId, int page, int size);
+
+    Result<PageResult<Video>> listMyVideos(int page, int size);
 }

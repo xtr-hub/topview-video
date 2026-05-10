@@ -7,9 +7,13 @@ import com.topview.context.BaseContext;
 import com.topview.dto.UserDTO;
 import com.topview.entity.User;
 import com.topview.mapper.UserMapper;
+import com.topview.model.FilePart;
+import com.topview.model.ParseResult;
 import com.topview.result.Result;
 import com.topview.server.UserServer;
+import com.topview.server.impl.VideoServerImpl;
 import com.topview.util.JsonUtil;
+import com.topview.utils.FileUtil;
 import com.topview.utils.RedisKeyUtil;
 import com.topview.utils.CodeUtil;
 import com.topview.utils.JwtUtil;
@@ -21,6 +25,7 @@ import org.redisson.api.RedissonClient;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.io.IOException;
 import java.util.UUID;
 
 @Service
@@ -180,6 +185,50 @@ public class UserServerImpl implements UserServer {
         user.setId(userId);
         userMapper.update(user);
         return Result.success();
+    }
+
+    @Override
+    public Result<String> uploadAvatar(ParseResult parse) {
+        Long userId = BaseContext.getCurrentId();
+        if (userId == null) {
+            return Result.error("请先登录");
+        }
+
+        if (parse == null || parse.getFiles() == null || parse.getFiles().isEmpty()) {
+            return Result.error("请选择要上传的头像");
+        }
+
+        FilePart file = parse.getFiles().values().iterator().next();
+        if (file.getContentType() == null || !file.getContentType().startsWith("image")) {
+            return Result.error("请上传图片格式文件");
+        }
+
+        byte[] data = file.getData();
+        if (data == null || data.length == 0) {
+            return Result.error("图片不能为空");
+        }
+
+        String ext = ".jpg";
+        String filename = file.getFilename();
+        if (filename != null && filename.contains(".")) {
+            ext = filename.substring(filename.lastIndexOf("."));
+        }
+        String uuidName = UUID.nameUUIDFromBytes(data) + ext;
+
+        try {
+            FileUtil.write(data, VideoServerImpl.IMAGE_PATH, uuidName);
+        } catch (IOException e) {
+            return Result.error("头像上传失败: " + e.getMessage());
+        }
+
+        String avatarUrl = VideoServerImpl.BASE_URL + "/uploads/image/" + uuidName;
+
+        User updateUser = new User();
+        updateUser.setId(userId);
+        updateUser.setImage(avatarUrl);
+        userMapper.update(updateUser);
+
+        return Result.success(avatarUrl);
     }
 
 }

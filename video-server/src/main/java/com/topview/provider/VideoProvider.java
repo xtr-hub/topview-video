@@ -186,4 +186,17 @@ public class VideoProvider {
         String sql = "update video set collection_count = greatest(collection_count - 1, 0) where id = ?";
         return new ProviderSQL(sql, new Object[]{videoId});
     }
+
+    public ProviderSQL listByUserId(Long userId, Integer offset, Integer size) {
+        String sql = "SELECT id, video, video_cover, user_id, video_name, video_duration, "
+                + "liked_count, comments_count, status, play_count, collection_count, "
+                + "forward_count, video_size, create_time, update_time "
+                + "FROM video WHERE user_id = ? ORDER BY create_time DESC LIMIT ? OFFSET ?";
+        return new ProviderSQL(sql, new Object[]{userId, size, offset});
+    }
+
+    public ProviderSQL countByUserId(Long userId) {
+        String sql = "SELECT COUNT(*) FROM video WHERE user_id = ?";
+        return new ProviderSQL(sql, new Object[]{userId});
+    }
 }

@@ -43,11 +43,9 @@ public class VideoCollectionServiceImpl implements VideoCollectionService {
             return Result.error("视频不存在");
         }
 
-        if (collectionMapper.countByUserId(userId) > 0) {
-            List<Long> collectedIds = collectionMapper.listCollectedVideoIds(userId);
-            if (collectedIds != null && collectedIds.contains(videoId)) {
-                return Result.success();
-            }
+        List<Long> collectedIds = collectionMapper.listCollectedVideoIds(userId);
+        if (collectedIds != null && collectedIds.contains(videoId)) {
+            return Result.success();
         }
 
         Collection col = new Collection();

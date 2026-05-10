@@ -47,4 +47,12 @@ public final class RedisKeyUtil {
     public static String videoCollectKey(Long userId) {
         return RedisConstant.VIDEO_COLLECT + userId;
     }
+
+    public static String watchHistoryKey(Long userId) {
+        return RedisConstant.WATCH_HISTORY + userId;
+    }
+
+    public static String followingKey(Long userId) {
+        return RedisConstant.FOLLOWING_SET + userId;
+    }
 }

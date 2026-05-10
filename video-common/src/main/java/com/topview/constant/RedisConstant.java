@@ -40,6 +40,12 @@ public class RedisConstant {
 
     public static String VIDEO_COLLECT = "video:collect:";
 
+    public static String WATCH_HISTORY = "watch:history:";
+
+    public static long WATCH_HISTORY_TTL = 720L; // 30 days
+
+    public static String FOLLOWING_SET = "following:";
+
     public static long CACHE_REBUILD_LOCK_TTL = 30L;
 
     public static long CACHE_REBUILD_SORT_LOCK_TTL = 5L;

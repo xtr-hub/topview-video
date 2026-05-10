@@ -221,8 +221,15 @@ public class VideoServerImpl implements VideoServer {
         long groupId = getGroupId(userId);
         String excludeKey = RedisKeyUtil.excludeVideoKey(groupId);
         RSet<String> set = redissonClient.getSet(excludeKey);
-        set.expireIfSet(Duration.of(RedisConstant.EXCLUDE_VIDEO_TTL, ChronoUnit.HOURS));
+        set.expire(Duration.of(RedisConstant.EXCLUDE_VIDEO_TTL, ChronoUnit.HOURS));
         set.add(String.valueOf(videoId));
+    }
+
+    public void addToWatchHistory(long userId, long videoId){
+        String historyKey = RedisKeyUtil.watchHistoryKey(userId);
+        RScoredSortedSet<String> sortedSet = redissonClient.getScoredSortedSet(historyKey);
+        sortedSet.add(System.currentTimeMillis(), String.valueOf(videoId));
+        sortedSet.expire(Duration.of(RedisConstant.WATCH_HISTORY_TTL, ChronoUnit.HOURS));
     }
 
     @Override
@@ -230,6 +237,7 @@ public class VideoServerImpl implements VideoServer {
         Long userId = BaseContext.getCurrentId();
         if(userId != null){
             addToExcludeSet(userId, videoId);
+            addToWatchHistory(userId, videoId);
         }
         RMap<String, Video> map = redissonClient.getMap(RedisConstant.VIDEO_DETAIL_HASH);
         Video video = map.get(String.valueOf(videoId));
@@ -445,6 +453,27 @@ public class VideoServerImpl implements VideoServer {
         }
         logger.info("查询推荐视频成功，返回视频条数: {}", videos.size());
         return Result.success(videos);
+    }
+
+    @Override
+    public Result<PageResult<Video>> listMyVideos(int page, int size) {
+        Long userId = BaseContext.getCurrentId();
+        if (userId == null) {
+            return Result.error("请先登录");
+        }
+
+        Long total = videoMapper.countByUserId(userId);
+        if (total == null) total = 0L;
+
+        int fromIndex = (page - 1) * size;
+        if (fromIndex >= total) {
+            return Result.success(new PageResult<>(0, new ArrayList<>()));
+        }
+
+        List<Video> videos = videoMapper.listByUserId(userId, fromIndex, size);
+        if (videos == null) videos = new ArrayList<>();
+
+        return Result.success(new PageResult<>(total, videos));
     }
 
     private String extractFilenameFromUrl(String url) {

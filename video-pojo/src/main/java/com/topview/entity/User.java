@@ -22,7 +22,7 @@ public class User {
     private String phone;
 
     @Column("role")
-    private byte role;
+    private Byte role;
 
     @Column("create_time")
     private LocalDateTime createTime;
@@ -34,7 +34,7 @@ public class User {
     public User() {
     }
 
-    public User(Long id, String username, String password, String image, byte role, LocalDateTime createTime, LocalDateTime updateTime) {
+    public User(Long id, String username, String password, String image, Byte role, LocalDateTime createTime, LocalDateTime updateTime) {
         this.id = id;
         this.username = username;
         this.password = password;
@@ -44,7 +44,7 @@ public class User {
         this.updateTime = updateTime;
     }
 
-    public User(Long id, String username, String password, String image, String phone, byte role, LocalDateTime createTime, LocalDateTime updateTime) {
+    public User(Long id, String username, String password, String image, String phone, Byte role, LocalDateTime createTime, LocalDateTime updateTime) {
         this.id = id;
         this.username = username;
         this.password = password;
@@ -132,7 +132,7 @@ public class User {
      *
      * @return role
      */
-    public byte getRole() {
+    public Byte getRole() {
         return role;
     }
 
@@ -141,7 +141,7 @@ public class User {
      *
      * @param role
      */
-    public void setRole(byte role) {
+    public void setRole(Byte role) {
         this.role = role;
     }
 

@@ -62,4 +62,10 @@ public interface VideoMapper {
 
     @UpdateProvider(type = VideoProvider.class, method = "decrementCollectionCount")
     void decrementCollectionCount(Long videoId);
+
+    @SelectProvider(type = VideoProvider.class, method = "listByUserId")
+    List<Video> listByUserId(Long userId, Integer offset, Integer size);
+
+    @SelectProvider(type = VideoProvider.class, method = "countByUserId")
+    Long countByUserId(Long userId);
 }

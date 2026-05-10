@@ -167,4 +167,20 @@ public class VideoMapperImpl implements VideoMapper {
             mapper.decrementCollectionCount(videoId);
         });
     }
+
+    @Override
+    public List<Video> listByUserId(Long userId, Integer offset, Integer size) {
+        return DatabaseManager.executeWithSession(sqlSessionFactory, sqlSession -> {
+            VideoMapper mapper = sqlSession.getMapper(VideoMapper.class);
+            return mapper.listByUserId(userId, offset, size);
+        });
+    }
+
+    @Override
+    public Long countByUserId(Long userId) {
+        return DatabaseManager.executeWithSession(sqlSessionFactory, sqlSession -> {
+            VideoMapper mapper = sqlSession.getMapper(VideoMapper.class);
+            return mapper.countByUserId(userId);
+        });
+    }
 }

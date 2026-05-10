@@ -122,13 +122,25 @@ public class SqlExecutor {
             throws SQLException {
         // 处理包装类型：Long/Integer等没有无参构造函数，直接从ResultSet读取
         if (clazz == Long.class || clazz == long.class) {
-            return clazz.cast(resultSet.getObject(1));
+            Object val = resultSet.getObject(1);
+            if (val instanceof BigInteger) {
+                return clazz.cast(((BigInteger) val).longValue());
+            }
+            return clazz.cast(val);
         }
         if (clazz == Integer.class || clazz == int.class) {
-            return clazz.cast(resultSet.getObject(1));
+            Object val = resultSet.getObject(1);
+            if (val instanceof BigInteger) {
+                return clazz.cast(((BigInteger) val).intValue());
+            }
+            return clazz.cast(val);
         }
         if (clazz == Double.class || clazz == double.class) {
-            return clazz.cast(resultSet.getObject(1));
+            Object val = resultSet.getObject(1);
+            if (val instanceof BigDecimal) {
+                return clazz.cast(((BigDecimal) val).doubleValue());
+            }
+            return clazz.cast(val);
         }
         if (clazz == String.class) {
             return clazz.cast(resultSet.getString(1));
