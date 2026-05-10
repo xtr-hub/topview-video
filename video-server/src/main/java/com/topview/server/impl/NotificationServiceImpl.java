@@ -56,7 +56,7 @@ public class NotificationServiceImpl implements NotificationService {
             try {
                 ids.add(Long.parseLong(s));
             } catch (NumberFormatException e) {
-                // ignore invalid
+                //忽略
             }
         }
 
