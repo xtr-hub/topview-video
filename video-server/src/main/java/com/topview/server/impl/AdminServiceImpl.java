@@ -2,6 +2,7 @@ package com.topview.server.impl;
 
 import com.topview.annotation.Autowired;
 import com.topview.annotation.Service;
+import com.topview.constant.RedisConstant;
 import com.topview.context.BaseContext;
 import com.topview.entity.Comment;
 import com.topview.entity.Notification;
@@ -12,6 +13,7 @@ import com.topview.mapper.FollowMapper;
 import com.topview.mapper.NotificationMapper;
 import com.topview.mapper.UserMapper;
 import com.topview.mapper.VideoMapper;
+import com.topview.message.CacheRebuildMessage;
 import com.topview.result.PageResult;
 import com.topview.result.Result;
 import com.topview.server.AdminService;
@@ -21,6 +23,7 @@ import com.topview.vo.AdminCommentVO;
 import com.topview.vo.AdminStatsVO;
 import com.topview.vo.UserVO;
 import org.redisson.api.RScoredSortedSet;
+import org.redisson.api.RTopic;
 import org.redisson.api.RedissonClient;
 
 import java.time.LocalDateTime;
@@ -44,6 +47,10 @@ public class AdminServiceImpl implements AdminService {
     private NotificationMapper notificationMapper;
     @Autowired
     private RedissonClient redissonClient;
+    @Autowired
+    private CacheRebuildService cacheRebuildService;
+    @Autowired
+    private RTopic cacheRebuildTopic;
 
     @Override
     public Result<AdminStatsVO> getStats() {
@@ -105,7 +112,30 @@ public class AdminServiceImpl implements AdminService {
         updateVideo.setUpdateTime(LocalDateTime.now());
         videoMapper.update(updateVideo);
 
-        // 视频审核通过时向作者的关注者发送通知
+        // 更新缓存
+        Video updatedVideo = videoMapper.getById(videoId);
+        
+        //如果视频之前是已发布状态，更新详情缓存
+        if (video.getStatus() != null && video.getStatus() == 1) {
+            cacheRebuildService.updateDetailHashEntry(updatedVideo);
+        }
+        
+        //如果视频现在是已发布状态，添加到详情缓存
+        if (status != null && status == 1) {
+            cacheRebuildService.updateDetailHashEntry(updatedVideo);
+        }
+        
+        //如果视频现在不是已发布状态，从详情缓存中移除
+        if (status != null && status != 1) {
+            cacheRebuildService.removeFromDetailHash(videoId);
+        }
+
+        //触发排序缓存重建
+        cacheRebuildTopic.publish(CacheRebuildMessage.sortCache(RedisConstant.DEFAULT_GROUP_ID, "latest"));
+        cacheRebuildTopic.publish(CacheRebuildMessage.sortCache(RedisConstant.DEFAULT_GROUP_ID, "hot"));
+        cacheRebuildTopic.publish(CacheRebuildMessage.sortCache(RedisConstant.DEFAULT_GROUP_ID, "like"));
+
+        //视频审核通过时向作者的关注者发送通知
         if (status != null && status == 1) {
             Long authorId = video.getUserId();
             int offset = 0;
