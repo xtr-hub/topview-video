@@ -244,5 +244,4 @@ public class CacheRebuildService {
             logger.info("用户 {} 的视频缓存用户信息已更新，共 {} 条视频", userId, videos.size());
         });
     }
-
 }

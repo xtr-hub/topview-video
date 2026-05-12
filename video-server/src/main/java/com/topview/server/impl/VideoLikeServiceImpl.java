@@ -39,11 +39,13 @@ public class VideoLikeServiceImpl implements VideoLikeService {
         String likeSetKey = RedisKeyUtil.videoLikeKey(videoId);
         RSet<String> likeSet = redissonClient.getSet(likeSetKey);
 
+        //点赞，这里要做保险
         if (!likeSet.contains(String.valueOf(userId))) {
             likeSet.add(String.valueOf(userId));
             videoMapper.incrementLikedCount(videoId);
         }
 
+        //这里要注意联动更新缓存
         Video updatedVideo = videoMapper.getById(videoId);
         cacheRebuildService.updateDetailHashEntry(updatedVideo);
         cacheRebuildService.updateVideoSortScore(videoId, updatedVideo);

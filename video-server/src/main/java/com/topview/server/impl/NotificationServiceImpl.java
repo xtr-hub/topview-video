@@ -44,7 +44,6 @@ public class NotificationServiceImpl implements NotificationService {
         if (fromIndex >= total) {
             return Result.success(new PageResult<>(total, new ArrayList<>()));
         }
-
         Collection<String> idStrs = sortedSet.valueRangeReversed(fromIndex, fromIndex + size - 1);
 
         if (idStrs == null || idStrs.isEmpty()) {

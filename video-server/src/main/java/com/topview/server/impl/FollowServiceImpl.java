@@ -57,7 +57,7 @@ public class FollowServiceImpl implements FollowService {
         RSet<String> followingSet = redissonClient.getSet(RedisKeyUtil.followingKey(userId));
         followingSet.add(String.valueOf(targetUserId));
 
-        // 向被关注用户发送通知
+        //向被关注用户发送通知
         User follower = userMapper.getById(userId);
         String followerName = follower != null && follower.getUsername() != null ? follower.getUsername() : "用户";
         Notification notification = new Notification();
