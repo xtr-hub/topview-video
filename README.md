@@ -33,7 +33,46 @@
 
 JDK 17+、Maven 3.8+、MySQL 8.0+、Redis 5.0+
 
-### 构建运行
+### 方式一：Docker 一键部署（推荐）
+
+项目已支持 Docker Compose，一键启动 MySQL + Redis + 应用服务。
+
+```bash
+# 1. 克隆项目
+git clone <repository-url>
+cd video-management
+
+# 2. 准备数据库初始化脚本（可选）
+mkdir -p database/init
+cp docs/reference/schema.md database/init/01_init.sql
+# 或将建表语句放入 database/init/ 目录，容器首次启动时自动执行
+
+# 3. 构建并启动所有服务
+docker compose up -d --build
+
+# 4. 查看日志
+docker compose logs -f app
+```
+
+服务启动后可通过以下方式访问：
+
+| 服务 | 地址 | 说明 |
+|------|------|------|
+| 应用 | http://localhost:8086 | 视频管理服务 |
+| MySQL | localhost:3306 | root/1234 |
+| Redis | localhost:6379 | 无密码 |
+
+```bash
+# 停止并移除所有容器
+docker compose down
+
+# 停止并清除数据卷
+docker compose down -v
+```
+
+> **环境变量**：所有连接参数（`DB_HOST`、`DB_USER`、`DB_PASSWORD`、`REDIS_HOST` 等）均可通过修改 `docker-compose.yml` 的 `environment` 字段自定义。
+
+### 方式二：本地构建运行
 
 - **克隆项目并编译**
 
@@ -46,8 +85,8 @@ mvn clean package
 - **创建数据库并执行** [建表语句](docs/reference/schema.md)
 
 - **修改配置**
-  - 数据库：`conn-database/src/main/resources/hikari.properties`
-  - Redis：`video-server/src/main/java/com/topview/config/RedissonConfig.java`
+  - 数据库：`conn-database/src/main/resources/hikari.properties`（支持 `DB_HOST` 等环境变量覆盖）
+  - Redis：`video-server/src/main/java/com/topview/config/RedissonConfig.java`（支持 `REDIS_HOST`、`REDIS_PORT`、`REDIS_PASSWORD` 环境变量）
 
 - **启动服务**
 

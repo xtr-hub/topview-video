@@ -15,10 +15,19 @@ public class RedissonConfig {
     @Bean
     public RedissonClient getClient() {
 
+        // 支持环境变量配置 Redis
+        String redisHost = System.getenv("REDIS_HOST");
+        String redisPort = System.getenv("REDIS_PORT");
+        String redisPassword = System.getenv("REDIS_PASSWORD");
+        
+        String host = redisHost != null ? redisHost : "192.168.100.128";
+        String port = redisPort != null ? redisPort : "6379";
+        String password = redisPassword != null ? redisPassword : "123321";
+
         Config config = new Config();
         config.useSingleServer()
-                .setAddress("redis://192.168.100.128:6379")
-                .setPassword("123321")      // 没有密码可去掉
+                .setAddress("redis://" + host + ":" + port)
+                .setPassword(password)
                 .setDatabase(0)
                 .setConnectionMinimumIdleSize(10)   // 最小连接数
                 .setConnectionPoolSize(64)          // 连接池大小

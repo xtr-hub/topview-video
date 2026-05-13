@@ -36,15 +36,34 @@ public class DatabaseManager {
                 }
             }
 
-            String jdbcUrl = p.getProperty("jdbcUrl");
+            // 支持环境变量覆盖配置文件
+            String dbHost = System.getenv("DB_HOST");
+            String dbPort = System.getenv("DB_PORT");
+            String dbName = System.getenv("DB_NAME");
+            String dbUser = System.getenv("DB_USER");
+            String dbPassword = System.getenv("DB_PASSWORD");
+
+            String jdbcUrl;
+            if (dbHost != null && !dbHost.isEmpty()) {
+                // 使用环境变量构建 JDBC URL
+                jdbcUrl = "jdbc:mysql://" + dbHost + ":" + 
+                         (dbPort != null ? dbPort : "3306") + "/" + 
+                         (dbName != null ? dbName : "video_management") + 
+                         "?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai";
+                logger.info("使用环境变量配置数据库连接: {}", dbHost);
+            } else {
+                // 使用配置文件中的 jdbcUrl
+                jdbcUrl = p.getProperty("jdbcUrl");
+            }
+
             if (jdbcUrl == null || jdbcUrl.isEmpty()) {
-                throw new RuntimeException("配置文件中缺少 jdbcurl");
+                throw new RuntimeException("配置文件中缺少 jdbcUrl");
             }
 
             HikariConfig config = new HikariConfig();
             config.setJdbcUrl(jdbcUrl);
-            config.setUsername(p.getProperty("username"));
-            config.setPassword(p.getProperty("password"));
+            config.setUsername(dbUser != null ? dbUser : p.getProperty("username"));
+            config.setPassword(dbPassword != null ? dbPassword : p.getProperty("password"));
 
             String maxPoolSize = p.getProperty("maximumPoolSize");
             if (maxPoolSize != null && !maxPoolSize.isEmpty()) {
