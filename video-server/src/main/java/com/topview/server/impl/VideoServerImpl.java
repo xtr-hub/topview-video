@@ -151,6 +151,7 @@ public class VideoServerImpl implements VideoServer {
         video.setUserImage(user.getImage());
     }
 
+
     @Override
     public Result<PageResult<Video>> queryListVideo(Integer page, Integer size, String sort) {
         Long userId = BaseContext.getCurrentId();
