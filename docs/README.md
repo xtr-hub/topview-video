@@ -23,5 +23,6 @@
 | 文档 | 说明 |
 |------|------|
 | [建表语句](reference/schema.md) | 全部数据库 DDL |
+| [系统架构](reference/architecture.md) | 启动流程、请求处理、依赖关系、设计亮点 |
 | [开发日志](reference/devlog.md) | 36 条开发记录（含分类标签） |
 | [Bug 修复：缓存重建零记录](reference/bugfix-cache-rebuild-zero-rows.md) | 排查过程 |
