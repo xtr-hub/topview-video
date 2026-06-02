@@ -12,6 +12,11 @@
 
 ## 核心特性
 
+### 前端项目
+
+
+- 此项目已有[前端示例](https://github.com/xtr-hub/topview-video-frontend)
+
 ### 自研框架
 
 - **IOC 容器**：组件扫描、`@Autowired` 字段注入、`@Bean` 配置类、三级缓存解决循环依赖、Kahn 算法拓扑排序
