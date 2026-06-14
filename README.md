@@ -8,7 +8,12 @@
 [![Schema](https://img.shields.io/badge/Schema-%E5%BB%BA%E8%A1%A8%E8%AF%AD%E5%8F%A5-orange?style=flat-square)](docs/reference/schema.md)
 [![Architecture](https://img.shields.io/badge/Architecture-%E7%B3%BB%E7%BB%9F%E6%9E%B6%E6%9E%84-teal?style=flat-square)](docs/reference/architecture.md)
 [![DevLog](https://img.shields.io/badge/DevLog-%E5%BC%80%E5%8F%91%E6%97%A5%E5%BF%97-yellow?style=flat-square)](docs/reference/devlog.md)
+[![Contributing](https://img.shields.io/badge/Contributing-%E8%B4%A1%E7%8C%AE%E6%8C%87%E5%8D%97-purple?style=flat-square)](docs/CONTRIBUTING.md)
 [![MulanPSL](https://img.shields.io/badge/License-MulanPSL--2.0-red?style=flat-square)](LICENSE)
+
+## 贡献指南
+
+如果你希望参与本项目开发，请先阅读 [贡献指南](docs/CONTRIBUTING.md)，其中包含模块职责、接口开发流程、数据库变更、缓存约定和提交规范。
 
 ## 核心特性
 
